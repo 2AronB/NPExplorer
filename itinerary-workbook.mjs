@@ -57,6 +57,14 @@ export function travelDocument({state,sites,result,rows,selected,exportedAt,acce
  if(result)for(const [key,expected]of Object.entries({days:result.totalDays,exploration:result.parkDays,miles:result.miles,hours:result.hours,breakHours:result.breakHours,otherHours:result.flightHours})){
   if(Number.isFinite(expected)&&Math.abs(accounting[key]-expected)>1e-6)throw Error(`Itinerary accounting mismatch (${key}). Export JSON and report this schedule contract.`);
  }
+ if(result?.legs?.some(leg=>leg.sharedStart)){
+  let next=result.startDate;
+  for(const event of events.filter(event=>event.days>0)){
+   if(event.start!==next||event.end!==shifted(next,event.days))throw Error('Itinerary accounting mismatch (calendar date ownership).');
+   next=event.end;
+  }
+  if(next!==result.endDate)throw Error('Itinerary accounting mismatch (calendar date ownership).');
+ }
  return {events,parks,actions,preparationTasks,accounting,result,exportedAt,selectedCount:selected.length,
   chapters:[...new Set(events.map(e=>e.region).filter(Boolean))],startName:state.settings.start?.name||'Departure',endName:state.settings.end?.name||'Open finish'};
 }
@@ -140,7 +148,7 @@ export async function itineraryBytes(doc,ExcelJS){
   const endpoints=e.path?.length>=2?e.path:null;
   const map=endpoints?`https://www.google.com/maps/dir/?api=1&origin=${endpoints[0].lat},${endpoints[0].lng}&destination=${endpoints.at(-1).lat},${endpoints.at(-1).lng}&travelmode=driving`:null;
   row(travel,[dated(e.start),dated(e.through),e.from||e.region,link(e.to||e.place,map),e.breakHours,e.otherHours,[e.event,e.notes,map?'Map uses estimated endpoints. Verify actual approach.':''].filter(Boolean).join('. ')]);
-  for(const d of e.dailyActivities||[])if(d.departureExplorationHours||d.arrivalExplorationHours)row(travel,[dated(d.date),dated(d.date),'Shared road date',e.to||e.place,d.breakHours,null,`${d.departureExplorationHours||0} h departure-morning exploration + ${d.driveHours.toFixed(1)} h driving + ${(d.breakHours||0).toFixed(1)} h stops + ${(d.campHours||0).toFixed(1)} h camp + ${d.arrivalExplorationHours||0} h arrival exploration. ${(d.totalHours||0).toFixed(1)} h modeled activity budget. Detail only: already counted in the Itinerary allocations.`]);
+  for(const d of e.dailyActivities||[])if(d.departureExplorationHours||d.arrivalExplorationHours)row(travel,[dated(d.date),dated(d.date),'Shared road date',e.to||e.place,d.breakHours,null,`${d.departureExplorationHours||0} h departure-morning exploration + ${d.driveHours.toFixed(1)} h driving + ${(d.breakHours||0).toFixed(1)} h stops + ${(d.campHours||0).toFixed(1)} h camp + ${d.arrivalExplorationHours||0} h arrival exploration. ${(d.totalHours||0).toFixed(1)} h of modeled activity for this segment. Detail only: already counted in the Itinerary allocations.`]);
  }
  for(const b of r?.excursions||[])row(travel,[dated(b.depart),dated(through(b.depart,b.returnDate)),b.airport?.name||b.gateway?.name,'Mainland vehicle recovery',null,null,`${b.mode==='drive'?'Overland excursion':'Fly-out excursion'} returns to its modeled mainland gateway. ${b.mode==='drive'?'Truck/camper accompanies the overland route.':'Truck/camper remains on the mainland; storage and recovery arrangements are unassigned.'} ${b.bufferDays??0} contingency days included. Transfers and service windows remain unverified.`],{warning:!b.feasible});
  if(!r)row(travel,['Route not calculated',null,null,null,null,null,'Calculate a route to estimate travel.']);

@@ -6,7 +6,7 @@ import {schedule,detours,travel} from '../optimizer.mjs';
 import {optimizeTrip} from '../trip-optimizer.mjs';
 import {DEFAULT_SETTINGS,upgradePlanPreferences} from '../plan-defaults.mjs';
 import {buildCalendarModel} from '../calendar.mjs';
-import {exportTables,xlsxBytes} from '../trip-export.mjs';
+import {allocationLedger,exportTables,xlsxBytes} from '../trip-export.mjs';
 import {explorationVisits} from '../access-review.mjs';
 import {createSnapshot,inputDifferences} from '../scenarios.mjs';
 import {runtimeParks,loadExcelJS} from '../scripts/sample-itineraries.mjs';
@@ -37,6 +37,62 @@ test('arrival-day sharing retains quarter visits without inventing another explo
 });
 test('two short sites share road-day hours within the existing two-endpoint model',()=>{
  const sites=[stop('first','site',.75),stop('second','site',.5,-104.7)],r=schedule(sites,settings);assert.equal(r.parkDays,1.25);assert.ok(r.sharedParkDays>0);const {model}=reconcile(sites,r);assert.ok(model.days.some(d=>d.events.filter(e=>e.shared).length===2));
+});
+test('two arrival visits and two drives share one calendar owner, including in a reopened workbook',async()=>{
+ const first=stop('first','site',.25,-104.6),second=stop('second','site',.25,-104.4),sites=[first,second];
+ const r=schedule(sites,settings),{tables,model}=reconcile(sites,r);
+ const {byDate}=allocationLedger(r,tables.travelDocument.events),day=byDate.get(r.startDate);
+ assert.equal(r.travelDays,2);assert.equal(r.totalDays,2);assert.equal(r.mixedDays,1);
+ assert.ok(r.legs[1].sharedStart);assert.equal(r.legs[1].dailyActivities[0].campHours,0);
+ assert.deepEqual(r.visits.map(v=>[v.arrival,v.sharedDays]),[[r.startDate,.25],[r.startDate,.25]]);
+ assert.equal(day.allocations.length,1);assert.equal(day.roadActivities.length,2);
+ assert.deepEqual(day.exploration.map(sample=>sample.siteId),['first','second']);
+ assert.ok(day.roadActivities.reduce((n,road)=>n+road.activity.totalHours,0)<=settings.dayBudget);
+ assert.deepEqual(model.days[0].events.map(event=>[event.kind,event.siteId??event.roadToId]),[['drive','first'],['park','first'],['drive','second'],['park','second']]);
+ assert.deepEqual(tables.itinerary.slice(1,5).map(row=>[row[8],row[10]]),[[r.startDate,1],[r.startDate,0],[r.startDate,0],[r.startDate,0]]);
+ assert.ok(tables.itinerary[3][12]>0);assert.match(tables.itinerary[3][18],/already counted road date/);
+ const ExcelJS=await loadExcelJS(),book=new ExcelJS.Workbook();await book.xlsx.load(await xlsxBytes(tables,ExcelJS));
+ const sums=[0,0,0,0];book.getWorksheet('Itinerary').eachRow((row,i)=>{if(i>5)for(const [j,col] of [4,5,6,7].entries())sums[j]+=Number(row.getCell(col).value)||0;});
+ assert.deepEqual(sums,[r.totalDays,r.parkDays,r.miles,r.hours]);
+ const restored=JSON.parse(JSON.stringify(createSnapshot({id:'pair',name:'Roadside pair',state:state(sites.map(s=>s.id)),sites,result:r,versions:{optimizer:'short-roadside-pairs-v3'}})));
+ assert.ok(restored.result.legs[1].sharedStart);
+ assert.equal(exportTables({state:restored.state,sites:restored.sites,result:restored.result}).travelDocument.accounting.days,r.totalDays);
+ const invalid=structuredClone(r);invalid.legs.at(-1).depart=r.startDate;
+ assert.throws(()=>exportTables({state:restored.state,sites:restored.sites,result:invalid}),/calendar date ownership/);
+});
+test('packing fits the exact budget and respects cumulative driving, closures, rest and the two-site limit',()=>{
+ const first=stop('first','site',.5,-104.15),second=stop('second','site',.5,-103.5),third=stop('third','site',.25,-103.4);
+ const input={...settings,end:null,dayBudget:14,comfort:1.5},pair=[first,second],wide=schedule(pair,input);
+ assert.ok(wide.legs[1].sharedStart);assert.equal(wide.longDays,1);
+ const exact=wide.legs[0].dailyActivities[0].totalHours+wide.legs[1].hours*(1+input.breakPercent/100)+second.days*input.explorationHours;
+ for(const [sites,s,packed] of [
+  [pair,{...input,dayBudget:exact},true],
+  [pair,{...input,dayBudget:exact-1e-6},false],
+  [pair,{...input,stretch:1.5},false],
+  [pair,{...input,sharedDays:false},false],
+  [pair,{...input,restDays:1,restAfter:{first:1}},false],
+  [[first,{...second,closure:{start:'06-01',end:'06-01'}}],input,false],
+  [[first,{...second,familyVisit:{tags:['boat']}}],input,false],
+  [[first,{...second,lng:first.lng}],input,false],
+  [[...pair,third],input,true]
+ ]){
+  const result=schedule(sites,s);
+  assert.equal(!!result.legs[1].sharedStart,packed);
+  assert.equal(result.legs.filter(leg=>leg.sharedStart).length,Number(packed));
+  assert.equal(result.parkDays,sites.reduce((sum,site)=>sum+site.days,0));
+  reconcile(sites,result,s);
+ }
+ const yearEnd={...input,startDate:'2040-12-31'},seasonalSecond={...second,profile:{scores:[2,...Array(11).fill(8)],quiet:[]}};
+ const optimized=optimizeTrip([first,seasonalSecond],yearEnd);
+ assert.equal(optimized.visits[1].arrival,'2040-12-31');assert.equal(optimized.visits[1].quality,8);
+ reconcile([first,seasonalSecond],optimized,yearEnd);
+});
+test('Along the Way previews the packed date and combined modeled hours',()=>{
+ const first=stop('first','site',.25,-104.6),second=stop('second','site',.25,-104.4),input={...settings,end:null};
+ const result=schedule([first],input),p=previewAlong({state:state(['first'],input),sites:[first,second],result,id:'second',days:.25});
+ assert.equal(p.extraCalendarDays,0);
+ assert.equal(p.packedDay.date,input.startDate);assert.equal(p.packedDay.otherSite,first.shortName);
+ assert.ok(p.packedDay.hours>5.5&&p.packedDay.hours<=p.packedDay.budget);
 });
 test('site closures and placed rest preserve fractional exploration and complete allocations',()=>{
  const site={...stop('short'),closure:{start:'06-01',end:'06-02'}},input={...settings,restDays:2,restAfter:{short:1}},r=schedule([site],input);assert.equal(r.waitDays,2);assert.equal(r.visits[0].arrival,'2040-06-03');assert.equal(r.placedRestDays,1);assert.equal(r.visits[0].departureSharedDays,0);reconcile([site],r,input);

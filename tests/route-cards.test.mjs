@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {driveThrough,driveDetailsHtml,visitCardHtml,finishCardHtml} from '../route-cards.mjs';
+import {driveThrough,driveDetailsHtml,visitCardHtml,finishCardHtml,monthComparisonHtml,waitingDays} from '../route-cards.mjs';
 import {schedule} from '../optimizer.mjs';
 import {exportTables} from '../trip-export.mjs';
 import {DEFAULT_SETTINGS} from '../plan-defaults.mjs';
@@ -38,4 +38,19 @@ test('return-home card agrees with the real schedule road allocation before the 
  assert.ok(home);assert.ok(road);assert.equal(driveThrough(home),road.through);
  assert.ok(driveThrough(home)<result.endDate);
  assert.match(finishCardHtml({leg:home,settings,restDays:result.unplacedRestDays}),/unplaced reserve days/);
+});
+
+test('departure comparison totals all waits and highlights the least waiting conflict-free route',()=>{
+ const month=(number,fields)=>({startDate:`2028-0${number}-01`,score:number,quality:8,miles:500,totalDays:30,remaining:1,visits:[],...fields});
+ const months=[month(1,{waitDays:2,appointmentWaitDays:11,windowWaitDays:3}),month(2,{appointmentConflicts:1}),month(3,{windowConflicts:1}),month(4,{excursions:[{feasible:false}]}),month(5,{waitDays:3}),month(6,{waitDays:3})];
+ const result={startDate:months[0].startDate,monthResults:months,searchYear:'2028'};
+ const html=monthComparisonHtml(result),rows=[...html.matchAll(/<tr class=.*?<\/tr>/g)].map(match=>match[0]);
+ assert.equal(waitingDays(months[0]),16);
+ assert.match(html,/>Waiting days<\/th>/);
+ assert.match(rows[0],/shown-month.*1 ★.*month-wait">16<\/td>/);
+ for(const row of rows.slice(1,4))assert.match(row,/Schedule conflict/);
+ assert.match(rows[4],/May 2028.*month-wait">3<small>Least waiting<\/small>/);
+ assert.doesNotMatch(rows[5],/Least waiting/);
+ assert.doesNotMatch(monthComparisonHtml({...result,monthResults:months.slice(1,4)}),/<small>Least waiting/);
+ assert.doesNotMatch(monthComparisonHtml({...result,monthResults:months.slice(4)}),/<small>Least waiting/);
 });

@@ -28,7 +28,13 @@ export function previewAlong({state,sites,result,id,days}){
  const proposed={...schedule(order,state.settings,result.startDate),nodes:order.filter(s=>s.excursion)};
  const old=new Map(individual(result).map(v=>[v.id,v])),names=new Map(sites.map(s=>[s.id,s.shortName||s.name]));
  const shifts=individual(proposed).filter(v=>old.has(v.id)&&(old.get(v.id).arrival!==v.arrival||old.get(v.id).departure!==v.departure)).map(v=>({id:v.id,name:names.get(v.id)||v.id,before:old.get(v.id).arrival,after:v.arrival,beforeEnd:old.get(v.id).departure,afterEnd:v.departure}));
- return {id,days,insertion,proposed,shifts,visitHours:days*(state.settings.explorationHours??8),extraHours:proposed.hours-result.hours,extraMiles:proposed.miles-result.miles,extraCalendarDays:proposed.totalDays-result.totalDays,
+ const continuedIndex=proposed.legs.findIndex(leg=>leg.sharedStart&&(leg.from===id||leg.to===id));
+ let packedDay=null;
+ if(continuedIndex>0){
+  const leg=proposed.legs[continuedIndex],otherId=leg.from===id?leg.to:leg.from;
+  packedDay={date:leg.depart,otherSite:names.get(otherId)||otherId,hours:proposed.legs[continuedIndex-1].dailyActivities.at(-1).totalHours+leg.dailyActivities[0].totalHours,budget:state.settings.dayBudget??10};
+ }
+ return {id,days,insertion,proposed,shifts,packedDay,visitHours:days*(state.settings.explorationHours??8),extraHours:proposed.hours-result.hours,extraMiles:proposed.miles-result.miles,extraCalendarDays:proposed.totalDays-result.totalDays,
   beforeConflicts:(result.windowConflicts||0)+(result.appointmentConflicts||0),afterConflicts:proposed.windowConflicts+proposed.appointmentConflicts,
   beforeLateDays:(result.windowLateDays||0)+(result.appointmentLateDays||0),afterLateDays:proposed.windowLateDays+proposed.appointmentLateDays,
   beforeServiceConflicts:(result.excursions||[]).filter(b=>!(b.serviceFeasible??b.feasible)).length,afterServiceConflicts:proposed.excursions.filter(b=>!(b.serviceFeasible??b.feasible)).length};

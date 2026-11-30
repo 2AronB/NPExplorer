@@ -2,7 +2,7 @@ import {buildPreparationTasks,preparationText} from './preparation.mjs';
 import {siteVisitText,siteVisitConcern} from './site-visit-review.mjs';
 import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
-import {accessWarningText} from './access-review.mjs';
+import {accessWarningText,explorationVisits} from './access-review.mjs';
 import {addDays,dateOf,iso} from './optimizer.mjs';
 import {visitNumbers} from './map-markers.mjs';
 import {REGION_NAMES} from './remote-parks.mjs';
@@ -11,14 +11,35 @@ const rounded=n=>typeof n==='number'&&Number.isFinite(n)?Math.round(n*100)/100:'
 export const ITINERARY_HEADERS=['Sequence','Stop number','Site ID','Region','Event','Place / activity','From','To','Start date','End date (exclusive)','Days','Full destination days','Estimated road miles','Driving hours','Stop allowance hours','Other travel hours','Season quality /10','Personal priority /5','Notes'];
 const end=(start,days)=>iso(addDays(dateOf(start),days));
 const name=p=>p?.name||p?.shortName||p?.code||(Number.isFinite(p?.lat)&&Number.isFinite(p?.lng)?`${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}`:'');
+
+// Allocations own dates. Road and exploration activities can share those dates.
+export function allocationLedger(result,events){
+ const byDate=new Map();
+ for(let date=result.startDate;date<result.endDate;date=end(date,1)){
+  byDate.set(date,{date,allocations:[],roadActivities:[],exploration:[]});
+ }
+ for(const [index,event] of events.entries()){
+  for(let date=event.start;date&&date<event.end;date=end(date,1))byDate.get(date)?.allocations.push(index);
+  for(const activity of event.dailyActivities||[])byDate.get(activity.date)?.roadActivities.push({index,activity});
+ }
+ const visits=explorationVisits(result);
+ for(const visit of visits)for(const sample of visit.samples){
+  byDate.get(sample.date)?.exploration.push({siteId:visit.siteId,...sample});
+ }
+ return {byDate,visits};
+}
+
 export function exportTables({state,sites,result,accessReview,preparationTasks,research,reportContext,exportedAt=new Date().toISOString()}){
  if(reportContext)sites=sites.map(s=>s.type==='site'&&!Object.hasOwn(s,'familyVisit')?{...s,familyVisit:null}:s);
  const preparation=preparationTasks??buildPreparationTasks({state,sites,result,research});
  const lookup=new Map(sites.map(s=>[s.id,s])),selected=state.selected.map(id=>lookup.get(id)).filter(Boolean),numbers=visitNumbers(result),rows=[];
  if(result)selected.sort((a,b)=>(numbers.get(a.id)||0)-(numbers.get(b.id)||0));
  const add=e=>{if(e.days===0&&!e.parkDays&&!e.miles&&!e.hours&&!e.otherHours)return;rows.push(e);};
- const visit=(v,region)=>{const s=lookup.get(v.id);add({stop:numbers.get(v.id)||'',siteId:v.id,region,event:'Park / destination stay',place:s?.shortName||v.id,start:v.stayStart??v.arrival,end:v.stayEnd??v.departure,days:v.calendarDays??v.days,parkDays:v.days,sharedDays:v.sharedDays,sharedArrivalDate:v.arrival,departureSharedDays:v.departureSharedDays,departureDriveDate:v.departureDriveDate,unusedDays:v.unusedDays,fixedDate:v.fixedDate,lateDays:v.lateDays,dateWindow:v.dateWindow,windowConflict:v.windowConflict,windowLateDays:v.windowLateDays,explorationStart:v.arrival,quality:v.quality,priority:s?.priority||v.priority||1,notes:[v.dateWindow?arrivalWindowText(v.dateWindow)+' · actual first exploration '+v.arrival+(v.windowConflict?' · MISSED by '+v.windowLateDays+' day(s)':' · within requested dates'):null,v.fixedDate?`Fixed first full day ${v.fixedDate}${v.lateDays?' — MISSED by '+v.lateDays+' days':''}`:null,v.sharedDays?`${v.sharedDays} equivalent exploration days included on arrival travel day (${v.arrival}).`:null,v.departureSharedDays?`${v.departureSharedDays} equivalent exploration days on departure morning (${v.departureDriveDate}); afternoon driving owns that calendar day.`:null,v.unusedDays?`${v.unusedDays} unused day equivalents reserved at the end of this stay; no carry into later travel.`:null,s?.remote?.route,v.status==='closed'?'Access/closure conflict':null,s?.url].filter(Boolean).join(' · ')});};
- const road=(leg,place)=>{if(!leg)return;add({region:'Mainland',event:leg.to==='finish'?'Return / finish drive':'Drive to next stop',place,from:leg.from==='start'?state.settings.start.name:lookup.get(leg.from)?.shortName||result?.nodes?.find(n=>n.id===leg.from)?.shortName||leg.from,to:place,start:leg.depart,end:end(leg.depart,leg.days),days:leg.days,miles:leg.miles,hours:leg.hours,breakHours:leg.breakHours,path:leg.path,dailyActivities:leg.dailyActivities,notes:[...(leg.cautions||[]),...(leg.dailyActivities||[]).map(d=>`${d.date}: ${rounded(d.driveHours)} h driving + ${rounded(d.breakHours)} h stops + ${rounded(d.campHours)} h camp + ${rounded(d.departureExplorationHours)} h morning exploration + ${rounded(d.arrivalExplorationHours)} h arrival exploration = ${rounded(d.totalHours)} h activity.`)].join(' ')});};
+ const visit=(v,region,packed=false)=>{const s=lookup.get(v.id),sharedDate=packed&&v.calendarDays===0?v.arrival:null;add({stop:numbers.get(v.id)||'',siteId:v.id,region,event:'Park / destination stay',place:s?.shortName||v.id,start:sharedDate??v.stayStart??v.arrival,end:sharedDate??v.stayEnd??v.departure,days:v.calendarDays??v.days,parkDays:v.days,sharedDays:v.sharedDays,sharedArrivalDate:v.arrival,departureSharedDays:v.departureSharedDays,departureDriveDate:v.departureDriveDate,unusedDays:v.unusedDays,fixedDate:v.fixedDate,lateDays:v.lateDays,dateWindow:v.dateWindow,windowConflict:v.windowConflict,windowLateDays:v.windowLateDays,explorationStart:v.arrival,quality:v.quality,priority:s?.priority||v.priority||1,notes:[v.dateWindow?arrivalWindowText(v.dateWindow)+' · actual first exploration '+v.arrival+(v.windowConflict?' · MISSED by '+v.windowLateDays+' day(s)':' · within requested dates'):null,v.fixedDate?`Fixed first full day ${v.fixedDate}${v.lateDays?' — MISSED by '+v.lateDays+' days':''}`:null,v.sharedDays?`${v.sharedDays} equivalent exploration days included on arrival travel day (${v.arrival}).`:null,v.departureSharedDays?`${v.departureSharedDays} equivalent exploration days on departure morning (${v.departureDriveDate}); afternoon driving owns that calendar day.`:null,v.unusedDays?`${v.unusedDays} unused day equivalents reserved at the end of this stay; no carry into later travel.`:null,s?.remote?.route,v.status==='closed'?'Access/closure conflict':null,s?.url].filter(Boolean).join(' · ')});};
+ const road=(leg,place)=>{if(!leg)return;
+  const days=leg.days-Number(!!leg.sharedStart),start=leg.sharedStart&&days?end(leg.depart,1):leg.depart;
+  add({region:'Mainland',event:leg.to==='finish'?'Return / finish drive':'Drive to next stop',place,from:leg.from==='start'?state.settings.start.name:lookup.get(leg.from)?.shortName||result?.nodes?.find(n=>n.id===leg.from)?.shortName||leg.from,to:place,start,end:end(start,days),days,roadToId:leg.to,sharedRoadStart:leg.sharedStart,miles:leg.miles,hours:leg.hours,breakHours:leg.breakHours,path:leg.path,dailyActivities:leg.dailyActivities,notes:[leg.sharedStart?'This drive starts on '+leg.depart+', an already counted road date.':null,...(leg.cautions||[]),...(leg.dailyActivities||[]).map(d=>`${d.date}: ${rounded(d.driveHours)} h driving + ${rounded(d.breakHours)} h stops + ${rounded(d.campHours)} h camp + ${rounded(d.departureExplorationHours)} h morning exploration + ${rounded(d.arrivalExplorationHours)} h arrival exploration = ${rounded(d.totalHours)} h activity.`)].filter(Boolean).join(' ')});
+ };
  if(result){
   for(let i=0;i<result.visits.length;i++){
    const v=result.visits[i],leg=result.legs[i];
@@ -38,7 +59,7 @@ export function exportTables({state,sites,result,accessReview,preparationTasks,r
     if(v.wait)add({siteId:v.id,region:'CONUS',event:'Closure wait',place:s?.shortName||v.id,start:v.closureWaitStart??v.earliest,end:v.arrival,days:v.wait,notes:'Wait until the complete stay fits the annual opening rule.'});
     if(v.windowWait)add({siteId:v.id,region:'Mainland',event:'Arrival-window wait',place:(s?.shortName||v.id)+' gateway',start:v.windowWaitStart,end:v.windowWaitEnd,days:v.windowWait,notes:'Waiting for earliest first-exploration date; no extra exploration or accommodation assigned.'});
     if(v.appointmentWait)add({siteId:v.id,region:'Personal stop',event:'Appointment wait',place:s?.shortName||v.id,start:v.earliest,end:v.arrival,days:v.appointmentWait,notes:'Early arrival: waiting until the fixed first full day.'});
-    visit(v,s?.type==='custom'?'Personal stop':'CONUS');
+    visit(v,s?.type==='custom'?'Personal stop':'CONUS',leg.sharedStart||result.legs[i+1]?.sharedStart);
     if(back)add({siteId:v.id,region:'CONUS',event:'Return park transfer',place:s?.shortName||v.id,start:v.departure,end:end(v.departure,back),days:back,notes:s?.access?.note||'Placeholder park-access transfer.'});
    }
   }

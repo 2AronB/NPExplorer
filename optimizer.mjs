@@ -4,6 +4,7 @@ import {evaluateExcursion} from './excursions.mjs';
 import {personalPriority} from './personal-priority.mjs';
 import {requireRestBudget,restAfterDays} from './rest-days.mjs';
 import {validateArrivalWindows,arrivalWindow,checkArrivalWindow,civilDays,arrivalConflictCost} from './arrival-windows.mjs';
+import {siteVisitConcern} from './site-visit-review.mjs';
 export const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAY=86400000;
 export const dateOf=s=>new Date(s+'T12:00:00Z');
@@ -69,11 +70,10 @@ export function arrivalCredit(t,nd,settings){
 }
 function staySeason(s,date,days,objective,shared=0){
  let cost=0,qualitySum=0,qualityDays=0,minQuality=10,closedDays=0;
- const samples=[];
- if(shared)samples.push({date:addDays(date,-1),weight:shared});
- for(let i=0;i<days-shared;i++)samples.push({date:addDays(date,i),weight:Math.min(1,days-shared-i)});
- for(const {date:d,weight} of samples){
-  const closed=isClosed(s,d),q=seasonQuality(s,d);
+ const remaining=days-shared;
+ for(let i=shared?-1:0;i<remaining;i++){
+  const d=addDays(date,i),weight=i<0?shared:Math.min(1,remaining-i);
+  const closed=isClosed(s,d),q=!s.profile?null:closed?0:monthlyQuality(s.profile,d.getUTCMonth()+1);
   if(closed){closedDays+=weight;cost+=100*weight;}
   else if(q!==null)cost+=((10-q)/3)**2*weight;
   if(q!==null){qualitySum+=q*weight;qualityDays+=weight;minQuality=Math.min(minQuality,q);}
@@ -82,6 +82,7 @@ function staySeason(s,date,days,objective,shared=0){
  return {cost:cost*personalPriority(s),qualitySum,qualityDays,minQuality:qualityDays?minQuality:null,quality:qualityDays?qualitySum/qualityDays:null,closedDays};
 }
 const seasonalCost=(s,date,days,objective)=>staySeason(s,date,days,objective).cost;
+const shortRoadVisit=site=>site.type==='site'&&site.days<=.5&&!site.access?.transferDays&&!siteVisitConcern(site);
 export function schedule(order,settings,startDate=settings.startDate){
  validateArrivalWindows(settings.arrivalWindows);
  for(const stop of order)if(stop.type==='site'&&!validVisitDays(stop,stop.days))throw Error(durationHelp(stop));
@@ -90,15 +91,26 @@ export function schedule(order,settings,startDate=settings.startDate){
  let now=dateOf(startDate),current=settings.start,miles=0,hours=0,travelDays=0,parkDays=0,transferDays=0,waitDays=0,longDays=0,penalty=0;
  const legs=[],visits=[],warnings=[],excursions=[],restBlocks=[],mixedDates=new Set();let qualitySum=0,qualityDays=0,flightHours=0,remoteDays=0,sharedParkDays=0,appointmentConflicts=0,appointmentLateDays=0,appointmentWaitDays=0,windowConflicts=0,windowLateDays=0,windowWaitDays=0;
  const explorationHours=settings.explorationHours??8,campHours=(settings.setupHours??.75)+(settings.teardownHours??.75),budget=settings.dayBudget??10,breakFactor=1+(settings.breakPercent||0)/100;
+ const paceCap=settings.pace==='relaxed'?settings.comfort:settings.pace==='efficient'?settings.maxDrive:settings.stretch;
+ const driveCap=Math.min(paceCap,settings.maxDrive);
  // A road leg can start after the preceding park's final morning exploration.
  // Its first day has a smaller driving capacity; subsequent days remain explicit.
  const roadLeg=(destination,to)=>{
   const t=travel(current,destination,settings),previous=visits.at(-1);
   let depart=now,morning=0,firstHours=0;
+  let continuedFrom=null;
+  // One continuation between two short sites. Charge camp once and require
+  // the complete second drive and visit to fit on the already occupied date.
+  if(t.hours&&settings.sharedDays&&previous&&previous.sharedDays===current.days&&!previous.calendarDays&&!previous.restAfterDays&&shortRoadVisit(current)&&shortRoadVisit(destination)){
+   const priorLeg=legs.at(-1),prior=priorLeg.dailyActivities.at(-1),date=addDays(now,-1);
+   if(prior&&!priorLeg.sharedStart&&!prior.departureExplorationHours&&prior.date===iso(date)&&!isClosed(destination,date)&&
+      prior.driveHours+t.hours<=driveCap&&prior.totalHours+t.hours*breakFactor+destination.days*explorationHours<=budget){
+    depart=date;firstHours=t.hours;continuedFrom=prior;
+   }
+  }
   if(t.hours&&settings.sharedDays&&sharesExploration(current)&&!current.access?.transferDays&&!previous?.wait&&!previous?.restAfterDays&&previous?.calendarDays>0){
    const remaining=previous.days-previous.sharedDays,lastWeight=remaining%1||1;
-   const paceCap=settings.pace==='relaxed'?settings.comfort:settings.pace==='efficient'?settings.maxDrive:settings.stretch;
-   const capacity=Math.min(paceCap,settings.maxDrive,(budget-campHours-lastWeight*explorationHours)/breakFactor);
+   const capacity=Math.min(driveCap,(budget-campHours-lastWeight*explorationHours)/breakFactor);
    if(capacity>1e-9){
     morning=lastWeight*explorationHours;firstHours=Math.min(t.hours,capacity);depart=addDays(now,-1);
     previous.departureSharedDays=lastWeight;previous.departureDriveDate=iso(depart);
@@ -107,11 +119,17 @@ export function schedule(order,settings,startDate=settings.startDate){
    }
   }
   const remainingHours=Math.max(0,t.hours-firstHours),followingDays=driveDays(remainingHours,settings);
-  const dailyHours=[...(morning?[firstHours]:[]),...Array.from({length:followingDays},()=>remainingHours/followingDays)];
-  const dailyActivities=dailyHours.map((driveHours,i)=>({date:iso(addDays(depart,i)),driveHours,breakHours:driveHours*(breakFactor-1),campHours,departureExplorationHours:i===0?morning:0,arrivalExplorationHours:0,totalHours:driveHours*breakFactor+campHours+(i===0?morning:0)}));
+  const dailyHours=[...(firstHours?[firstHours]:[]),...Array.from({length:followingDays},()=>remainingHours/followingDays)];
+  const dailyActivities=dailyHours.map((driveHours,i)=>{
+   const camp=i===0&&continuedFrom?0:campHours,explore=i===0?morning:0;
+   return {date:iso(addDays(depart,i)),driveHours,breakHours:driveHours*(breakFactor-1),campHours:camp,departureExplorationHours:explore,arrivalExplorationHours:0,totalHours:driveHours*breakFactor+camp+explore};
+  });
   const leg={from:current.id||'start',to,...t,days:dailyHours.length,dailyHours:dailyHours.length?t.hours/dailyHours.length:0,depart:iso(depart),dailyActivities};
-  now=addDays(depart,leg.days);miles+=t.miles;hours+=t.hours;travelDays+=leg.days;
-  longDays+=dailyHours.filter(h=>h>settings.comfort).length;
+  if(continuedFrom){
+   leg.sharedStart=true;
+   longDays+=Number(continuedFrom.driveHours<=settings.comfort&&continuedFrom.driveHours+t.hours>settings.comfort);
+  }else longDays+=dailyHours.filter(h=>h>settings.comfort).length;
+  now=addDays(depart,leg.days);miles+=t.miles;hours+=t.hours;travelDays+=leg.days-Number(!!continuedFrom);
   return leg;
  };
  for(const stop of order){
@@ -135,9 +153,15 @@ export function schedule(order,settings,startDate=settings.startDate){
   const dateWindow=stop.type==='park'?arrivalWindow(settings,stop.id):null,windowWaitStart=iso(now),windowWait=dateWindow?.earliest?Math.max(0,civilDays(dateWindow.earliest,iso(now))):0;
   if(windowWait){now=addDays(now,windowWait);windowWaitDays+=windowWait;}
   const closureWaitStart=iso(now);
-  const candidateCredit=sharesExploration(stop)&&!transfer&&!windowWait&&(!dateWindow?.earliest||iso(addDays(now,-1))>=dateWindow.earliest)&&!isClosed(stop,addDays(now,-1))?Math.min(days,lastActivity?arrivalCredit({hours:lastActivity.driveHours,otherActivityHours:lastActivity.departureExplorationHours},1,settings):0):0;
+  const candidateCredit=leg.sharedStart?days:sharesExploration(stop)&&!transfer&&!windowWait&&(!dateWindow?.earliest||iso(addDays(now,-1))>=dateWindow.earliest)&&!isClosed(stop,addDays(now,-1))?Math.min(days,lastActivity?arrivalCredit({hours:lastActivity.driveHours,otherActivityHours:lastActivity.departureExplorationHours},1,settings):0):0;
   let wait=0;
-  while(wait<370 && Array.from({length:Math.ceil(days-(wait?0:candidateCredit))},(_,i)=>isClosed(stop,addDays(now,i))).some(Boolean)){now=addDays(now,1);wait++;}
+  while(stop.closure&&wait<370){
+   const stayDays=Math.ceil(days-(wait?0:candidateCredit));
+   let closed=false;
+   for(let i=0;i<stayDays&&!closed;i++)closed=isClosed(stop,addDays(now,i));
+   if(!closed)break;
+   now=addDays(now,1);wait++;
+  }
   if(wait>=370)warnings.push(`${stop.shortName}: requested stay does not fit an available annual opening window.`);
   if(wait){waitDays+=wait;warnings.push(`${stop.shortName}: ${wait} flex/wait days added before the published or user-entered closure window allows this stay.`);}
   // The next road leg may use the final exploration morning's remaining budget.

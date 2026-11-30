@@ -1,7 +1,7 @@
 import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
 import {accessWarningsHtml} from './access-review.mjs';
-import {exportTables} from './trip-export.mjs';
+import {allocationLedger,exportTables} from './trip-export.mjs';
 const DAY=86400000;
 const date=s=>new Date(s+'T00:00:00Z');
 const shift=(s,n)=>new Date(date(s).getTime()+n*DAY).toISOString().slice(0,10);
@@ -23,24 +23,36 @@ function typeOf(e,lookup){
 export function buildCalendarModel({state,sites,result,accessReview,reportContext}){
  if(!result)return null;
  const {events}=exportTables({state,sites,result,reportContext}).travelDocument;
+ const {byDate:ledger}=allocationLedger(result,events);
  const lookup=new Map(sites.map(s=>[s.id,s])),byDate=new Map(),months=new Map();
- for(let d=result.startDate;d<result.endDate;d=shift(d,1)){
+ for(const d of ledger.keys()){
   const day={date:d,events:[],kind:'unassigned',accessWarnings:accessReview?.visits.flatMap(v=>v.warnings.filter(w=>w.affectedDates.includes(d)).map(w=>({siteId:v.siteId,...w})))||[]};byDate.set(d,day);
   const key=d.slice(0,7);if(!months.has(key))months.set(key,{key,label:human(key+'-01',{month:'long',year:'numeric'}),days:[]});
   months.get(key).days.push(day);
  }
- events.forEach((e,index)=>{
-  const event={...e,shortPlace:lookup.get(e.siteId)?.shortName||e.place,key:'event-'+index,kind:typeOf(e,lookup)};
-  for(let d=e.start;d&&d<e.end;d=shift(d,1))if(byDate.has(d))byDate.get(d).events.push(event);
-  if(e.event==='Park / destination stay')for(const [when,credit,label]of [[e.sharedArrivalDate,e.sharedDays,'Arrival-day exploration'],[e.departureDriveDate,e.departureSharedDays,'Departure-morning exploration']]){
-   if(credit&&byDate.has(when))byDate.get(when).events.push({...event,key:event.key+'-'+label,start:when,end:shift(when,1),days:0,parkDays:credit,shared:true,event:label,notes:[`${credit} exploration day equivalent on a driving day. Included in the requested stay; no extra calendar day.`,e.siteVisitNote].filter(Boolean).join(' ')});
-  }
- });
+ const calendarEvents=events.map((event,index)=>({...event,shortPlace:lookup.get(event.siteId)?.shortName||event.place,key:'event-'+index,kind:typeOf(event,lookup)}));
+ const visits=new Map(calendarEvents.filter(event=>event.event==='Park / destination stay').map(event=>[event.siteId,event]));
  const counts={};
  for(const day of byDate.values()){
+  const {allocations,roadActivities,exploration}=ledger.get(day.date);
+  day.events=allocations.map(index=>calendarEvents[index]);
+  const shared=[];
+  for(const {siteId,source,weight} of exploration){
+   const visit=visits.get(siteId);
+   if(!visit||source==='stay')continue;
+   const label=source==='arrival'?'Arrival-day exploration':'Departure-morning exploration';
+   shared.push({...visit,key:visit.key+'-'+label,start:day.date,end:shift(day.date,1),days:0,parkDays:weight,shared:true,event:label,notes:[`${weight} exploration day equivalent on a driving day. Included in the requested stay; no extra calendar day.`,visit.siteVisitNote].filter(Boolean).join(' ')});
+  }
+  if(roadActivities.some(({index})=>calendarEvents[index].sharedRoadStart)){
+   // Packed road dates have explicit drive/visit order. Only the first road owns the date.
+   const ordered=roadActivities.flatMap(({index})=>{
+    const road=calendarEvents[index];
+    return [road,...shared.filter(visit=>visit.siteId===road.roadToId)];
+   });
+   day.events=[...new Set([...ordered,...day.events,...shared])];
+  }else day.events.unshift(...shared);
   const kinds=new Set(day.events.map(e=>e.kind));
   day.kind=kinds.has('drive')&&(kinds.has('park')||kinds.has('personal'))?'mixed':['wait','transfer','drive','personal','park','buffer','rest'].find(k=>kinds.has(k))||'unassigned';
-  day.events.sort((a,b)=>Number(!a.shared)-Number(!b.shared));
   const siteConcerns=new Map(day.events.filter(e=>e.siteVisitConcern).map(e=>[e.siteId,e.siteVisitConcern]));
   day.accessWarnings.push(...siteConcerns.values());
   day.dateConflicts=[...new Set(day.events.filter(e=>e.windowConflict&&['park','personal'].includes(e.kind)).map(e=>e.siteId))];
