@@ -1446,20 +1446,34 @@ export const SITE_STAYS={
   "basis": "Source-informed family-trip estimate",
   "fastScope": "Selected great-house sites on Canyon Loop Drive.",
   "slowScope": "Add more cultural sites, a longer walk and an available ranger or night-sky program.",
-  "caveat": "Check approach-road conditions and vehicle suitability; distant sites and evening activities need planning.",
+  "caveat": "Check NPS road conditions before travel. The south approach via Highway 57 from Highway 9 has 21 unpaved miles, can become impassable when wet, and is unsuitable for RV planning. As of the November 13, 2026 NPS update, storm damage still closed CR 7950 to entry from the north. Confirm a suitable vehicle and a legal place to leave an RV before committing to the visit.",
   "tags": [
    "rough-road"
   ],
-  "reviewLevel": "activity-overview",
+  "reviewLevel": "access-detail",
   "timeConfidence": "editorial",
-  "reference": "https://www.nps.gov/chcu/planyourvisit/things2do.htm",
-  "sourceChecked": "2026-11-01",
+  "reference": "https://www.nps.gov/chcu/planyourvisit/conditions.htm",
+  "sourceChecked": "2026-11-30",
   "sources": [
    {
     "url": "https://www.nps.gov/chcu/planyourvisit/things2do.htm",
     "title": "Things To Do - Chaco Culture National Historical Park",
     "pageUpdated": "January 26, 2026",
     "reviewed": "2026-11-01",
+    "publisher": "National Park Service"
+   },
+   {
+    "url": "https://www.nps.gov/chcu/planyourvisit/directions.htm",
+    "title": "Directions - Chaco Culture National Historical Park",
+    "pageUpdated": "October 3, 2026",
+    "reviewed": "2026-11-30",
+    "publisher": "National Park Service"
+   },
+   {
+    "url": "https://www.nps.gov/chcu/planyourvisit/conditions.htm",
+    "title": "Alerts & Conditions - Chaco Culture National Historical Park",
+    "pageUpdated": "November 13, 2026",
+    "reviewed": "2026-11-30",
     "publisher": "National Park Service"
    }
   ]
@@ -8009,20 +8023,41 @@ export const SITE_STAYS={
   "basis": "Source-informed family-trip estimate",
   "fastScope": "Historic gardens and a focused art-landscape outing.",
   "slowScope": "Add available studio or house interpretation and a longer walk.",
-  "caveat": "The parking lot cannot accommodate RVs, buses or large vehicles; arrange a suitable approach.",
+  "caveat": "The park lot cannot accommodate RVs, buses or other large vehicles. NPS directs RVs and trailers to the Gilbert and Bennett Community and Cultural Center lot at 49 New Street, Wilton, CT. Arrange a smaller vehicle, taxi or rideshare both ways between that lot and the park at 735 Nod Hill Road. NPS estimates about five minutes each way by car. Contact the park for large-coach arrangements.",
   "tags": [
    "reservation"
   ],
-  "reviewLevel": "activity-overview",
+  "reviewLevel": "access-detail",
   "timeConfidence": "editorial",
-  "reference": "https://www.nps.gov/wefa/planyourvisit/things2do.htm",
-  "sourceChecked": "2026-11-01",
+  "reference": "https://www.nps.gov/wefa/planyourvisit/maps.htm",
+  "sourceChecked": "2026-11-30",
   "sources": [
    {
     "url": "https://www.nps.gov/wefa/planyourvisit/things2do.htm",
     "title": "Things To Do - Weir Farm National Historical Park",
     "pageUpdated": "June 29, 2025",
     "reviewed": "2026-11-01",
+    "publisher": "National Park Service"
+   },
+   {
+    "url": "https://www.nps.gov/wefa/planyourvisit/maps.htm",
+    "title": "Maps - Weir Farm National Historical Park",
+    "pageUpdated": "June 29, 2025",
+    "reviewed": "2026-11-30",
+    "publisher": "National Park Service"
+   },
+   {
+    "url": "https://www.nps.gov/wefa/planyourvisit/directions.htm",
+    "title": "Directions - Weir Farm National Historical Park",
+    "pageUpdated": "June 29, 2025",
+    "reviewed": "2026-11-30",
+    "publisher": "National Park Service"
+   },
+   {
+    "url": "https://www.nps.gov/wefa/planyourvisit/upload/RV-Map.pdf",
+    "title": "Weir Farm RV parking map",
+    "pageUpdated": null,
+    "reviewed": "2026-11-30",
     "publisher": "National Park Service"
    }
   ]

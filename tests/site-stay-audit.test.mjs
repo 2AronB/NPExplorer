@@ -22,7 +22,7 @@ function parseCsv(text){const rows=[];let row=[],field='',quoted=false;for(let i
 test('canonical source, generated module and public CSV are reproducible and retain every reviewed ID',async()=>{
  await buildSiteStays({check:true});const data=JSON.parse(fs.readFileSync(new URL('../data/site-stay-audit.json',import.meta.url)));assert.deepEqual(SITE_STAYS,data.records);
  const rows=parseCsv(fs.readFileSync(new URL('../data/site-stays.csv',import.meta.url),'utf8').replace(/^\uFEFF/,''));assert.equal(rows.length,335);assert.equal(new Set(rows.slice(1).map(r=>r[0])).size,334);
- for(const row of rows.slice(1)){assert.equal(row.length,rows[0].length);const p=SITE_STAYS[row[0]];assert.equal(+row[3],p.fast);assert.equal(+row[4],p.slow);assert.equal(row[11],p.fastScope);assert.equal(row[12],p.slowScope);assert.equal(row[13],p.caveat);assert.equal(row[10],p.sourceChecked);assert.ok(p.sources.every(s=>s.url.startsWith('https://')&&s.reviewed===data.reviewed));}
+ for(const row of rows.slice(1)){assert.equal(row.length,rows[0].length);const p=SITE_STAYS[row[0]];assert.equal(+row[3],p.fast);assert.equal(+row[4],p.slow);assert.equal(row[11],p.fastScope);assert.equal(row[12],p.slowScope);assert.equal(row[13],p.caveat);assert.equal(row[10],p.sourceChecked);assert.equal(p.sourceChecked,p.sources.map(s=>s.reviewed).sort().at(-1));assert.ok(p.sources.every(s=>s.url.startsWith('https://')&&s.reviewed>=data.reviewed));}
 });
 test('high-risk access and inventory issues are explicit rather than an acreage-to-duration claim',()=>{
  assert.equal(SITE_STAYS.pima.discovery,'not-public');assert.equal(SITE_STAYS.naca.discovery,'umbrella');assert.match(SITE_STAYS.rrbh.reference,/^https:\/\/yaf\.org\//);assert.match(SITE_STAYS.rrbh.caveat,/not assumed to be an NPS-run/);
