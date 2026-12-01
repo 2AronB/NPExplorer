@@ -14,6 +14,7 @@ function park(parkId, rows){
 park('acad',[
  ['ocean-and-summit','Ocean cliffs and Cadillac Mountain',1,'Hulls Cove Visitor Center','Combine the Park Loop Road coast with time on Cadillac Mountain for a view across Frenchman Bay.','Check the Cadillac Summit Road vehicle reservation period and whether the road is open.'],
  ['carriage-roads','Jordan Pond and carriage roads',1,'Jordan Pond area','Spend the day by the pond and on a short carriage-road walk or ride through the wooded interior.','Check parking or island shuttle service and the rules for your bicycle.',1],
+ ['schoodic-coast','Schoodic Peninsula coast',1,'Schoodic Institute Welcome Center at Rockefeller Hall','Spend a day on the mainland peninsula for granite ledges, open ocean and headland walks. A separate approach makes this a good choice when you want a day away from the Mount Desert Island circuit.','Check road, trail and center access. Stay back from surf on rock ledges.','planyourvisit/schoodic.htm'],
 ]);
 park('arch',[
  ['windows','The Windows and Double Arch',1,'The Windows parking area','See Double Arch and the Windows on short walks. Leave room for photo stops and unhurried time among the sandstone openings.','Check entry requirements, parking and heat before setting out.',1],
@@ -36,6 +37,7 @@ park('bisc',[
 park('blca',[
  ['south-rim','South Rim overlooks',1,'South Rim Visitor Center','Follow the South Rim overlooks for several perspectives on the narrow gorge, adding a short rim walk if open.','Check South Rim road, overlook and facility status.'],
  ['north-rim','North Rim viewpoints',1,'North Rim Ranger Station area','Choose the quieter, separately approached rim for views back across the gorge.','Confirm seasonal road and surface conditions. Allow separate travel time between the rims.',1],
+ ['south-rim-short','Gunnison Point and a short rim walk',1,'South Rim Visitor Center, when reachable','Spend time at the visitor-center overlook and choose a short rim walk if conditions allow. This is a focused choice when you have limited time or prefer a single view to the full rim drive.','Check current South Rim road and trail access before choosing this approach.','planyourvisit/placestogo.htm'],
 ]);
 park('brca',[
  ['amphitheater','Bryce Amphitheater from the rim',1,'Bryce Canyon Visitor Center','See the hoodoo amphitheater from several overlooks and choose a comfortable piece of the Rim Trail.','Check lookout, shuttle and Rim Trail conditions.'],
@@ -65,6 +67,7 @@ park('chir',[
 park('cong',[
  ['boardwalk','Old-growth forest boardwalk',1,'Harry Hampton Visitor Center','Follow the boardwalk into the floodplain for large trees and a close view of the forest floor.','Check flooding, trail closures and insect conditions.'],
  ['cedar-creek','Cedar Creek by paddle',1,'Confirmed Cedar Creek launch','Explore the floodplain from the creek rather than from the boardwalk.','Check water levels, obstructions, equipment and the launch or retrieval plan.',1],
+ ['bluff-trail','Bluff Trail and the upland pines',1,'Harry Hampton Visitor Center','Try the upland trail north of the visitor center for a different forest from the floodplain. Check whether this section is open when flooding affects the boardwalk or paddling.','Confirm the trail and the short boardwalk connection are open. Check heat and insect conditions.','planyourvisit/trail-information.htm'],
 ]);
 park('crla',[
  ['rim-village','Rim Village and first lake views',1,'Rim Village','Spend the visit around a developed rim area with short walks and broad views into the caldera when visibility allows.','Check the approach road, snow, visibility and open services.',1],
@@ -94,32 +97,39 @@ park('jeff',[
 park('glac',[
  ['logan-pass','Going-to-the-Sun Road and Logan Pass',1,'Apgar or St. Mary Visitor Center, depending on direction','Use the open transmountain road to see the change from lake forest to alpine country, leaving time for Logan Pass if reachable.','Check road opening, vehicle limits, access requirements and shuttle availability.'],
  ['apgar','Lake McDonald at Apgar',1,'Apgar Visitor Center','Take a lower-elevation day along the lake and nearby forest paths.','Check West Glacier access, seasonal services and any shoreline or boating rules.',1],
+ ['two-medicine','Two Medicine lakeshore',1,'Two Medicine developed area, when its road is open','Make a separate day on the park’s east side for mountain and lakeshore views. Choose a walk or linger near the water according to conditions.','Check the Two Medicine approach, road work, parking, and any services you plan to use.','planyourvisit/placestogo.htm'],
 ]);
 park('grca',[
  ['south-rim','South Rim highlights',1,'Grand Canyon Visitor Center, South Rim','Start with Mather Point and the Rim Trail. Add the Historic District if walking or shuttle time allows.','Check South Rim shuttles, parking and which overlooks are accessible.','planyourvisit/placestogo.htm'],
  ['south-rim-two-days','A longer South Rim visit',2,'Grand Canyon Visitor Center, South Rim','Walk a longer stretch of rim on the first day. Spend the second on Desert View Drive and its overlooks.','Check shuttle operations, Desert View road and facility status, and winter walking conditions.','planyourvisit/desert-view-drive.htm'],
  ['north-rim','A day on the North Rim',1,'North Rim visitor area via the north approach, when open','Plan a separate trip to the opposite rim for a different view of the canyon, using whichever overlooks the park has open.','Check the current North Rim notice for fire recovery, seasonal road access, water and facility limits. Allow the separate drive to this rim.','/grca/northrimstatus.htm'],
+ ['desert-view-day','Desert View overlooks',1,'Desert View or the open east end of the South Rim drive','Give the east end of the South Rim its own day, with stops for Colorado River views and time to explore the Desert View area. This is a practical option when you prefer a scenic drive to a longer rim walk.','Verify which viewpoints, parking areas and Watchtower services are open.','planyourvisit/desert-view-drive.htm'],
 ]);
 park('grte',[
  ['jenny-lake','Jenny Lake and mountain views',1,'Jenny Lake area','Explore the lake shore and choose a walk with views into the Tetons. Add a boat crossing only if it fits your time.','Check trail conditions, boat schedules and parking.'],
  ['scenic-wildlife','Scenic drives and wildlife watching',2,'Craig Thomas Discovery & Visitor Center','Use two mornings or evenings at different viewpoints and riverside areas to see the range and look for wildlife without rushing.','Check roads and viewing rules. Wildlife sightings are variable.',1],
+ ['colter-bay','Colter Bay and Jackson Lake',1,'Colter Bay Visitor Center','Set aside a quieter-paced lakeshore day on Jackson Lake, with time to look across the water toward the Tetons.','Check the northern approach, shoreside trails and seasonal services. Confirm any boat trip separately.','planyourvisit/cbvc.htm'],
 ]);
 park('grba',[
  ['lehman-caves','Lehman Caves tour',1,'Lehman Caves Visitor Center','Give the guided cavern tour and nearby surface stops their own day.','Verify which tours are operating, ticket availability and group requirements.'],
  ['wheeler-peak','Wheeler Peak drive and bristlecones',1,'Lehman Caves Visitor Center for road conditions','Use the scenic drive and choose a suitable high-elevation walk to see the mountain environment.','Check road limits, snow, altitude and trail access.',1],
+ ['baker-creek','Baker Creek trail day',1,'An open trailhead on Baker Creek Road','Choose a suitable walk near Baker Creek when you want to spend the day above ground. Use the trail guide to set a distance for your group.','Check the gravel approach and seasonal conditions and bring the water you need.','planyourvisit/hiking-information.htm'],
 ]);
 park('grsa',[
  ['dune-field','Dune walking and sand sledding',1,'Dunes Parking Area','Spend the early or late part of the day exploring the dunefield and try sand sledding if conditions are suitable.','Check sand temperature, storms and equipment.'],
  ['creek-and-night','Medano Creek and a dark-sky evening',2,'Great Sand Dunes Visitor Center','Leave room for the creek when it is flowing and for a separate evening in the dunes landscape.','Check creek conditions, weather and darkness. Confirm your post-dark return plan.',1],
+ ['montville','Montville Nature Trail and foothills',1,'Montville trailhead','Spend part of the day walking in the foothills for views back toward the dunes. Pair it with the visitor center when the sand or the weather makes a dune outing less suitable.','Confirm trail access, weather and heat conditions.','planyourvisit/hiking.htm'],
 ]);
 park('grsm',[
  ['ridge-and-dome','Newfound Gap and Kuwohi',1,'Sugarlands Visitor Center','Follow the high ridge when accessible and see the range from two different high-country viewpoints.','Check seasonal road status, weather and trail access.'],
  ['oconaluftee','Oconaluftee history and valley wildlife',1,'Oconaluftee Visitor Center','Explore the historic farm setting, find a short valley walk and watch for wildlife from a safe distance.','Check facility and road access. Allow time to get there from a different district.',1],
  ['deep-creek','Deep Creek waterfalls',1,'Deep Creek trailhead','Choose a trail distance that lets you spend time at the streams and waterfalls in this separate park area.','Check weather, trail conditions and parking.',2],
+ ['cades-cove','Cades Cove history and wildlife',1,'Cades Cove Loop Road entrance near Townsend','Spend a day in the valley, stopping at historic buildings and watching the fields from designated pullouts. This outing trades a summit forecast for a low-country scenic loop.','Check loop access, vehicle-free dates and delays. Give wildlife space.','planyourvisit/cadescove.htm'],
 ]);
 park('gumo',[
  ['pine-springs','Pine Springs foothills',1,'Pine Springs Visitor Center','Pick a foothills trail and take in the limestone range without committing to a summit.','Check heat, water and trail difficulty.',1],
  ['mckittrick','McKittrick Canyon',1,'McKittrick Canyon trailhead','Focus on the canyon and choose an out-and-back that fits your group and gate hours.','Confirm the separate approach, gate hours, heat and weather.'],
+ ['frijole-ranch','Frijole Ranch and desert spring walks',1,'Frijole Ranch trailhead','Explore the ranch setting and choose one of the shorter trails toward the desert springs. Leave time to enjoy the change in vegetation near water.','Check ranch access, trail difficulty, heat and water supplies.','planyourvisit/hiking.htm'],
 ]);
 park('hosp',[
  ['bathhouse-row','Bathhouse Row and Fordyce',1,'Fordyce Bathhouse Visitor Center and Museum','Walk Bathhouse Row and explore the historic interiors to see how the springs shaped the city.','Check museum hours and accessibility.'],
@@ -145,6 +155,7 @@ park('lavo',[
  ['thermal-areas','Thermal features and lakeside stops',1,'Kohm Yah-mah-nee Visitor Center','See Sulphur Works and add Bumpass Hell if that trail is open and suits your group.','Check the seasonal highway and trail closures. Stay on designated routes.'],
  ['manzanita','Manzanita Lake and mountain reflections',1,'Loomis Museum area','Make the lake shore and nearby forest a lower-effort outing with views toward Lassen Peak.','Check northwest entrance access, weather and trails.',1],
  ['lassen-peak','Lassen Peak on foot',1,'Lassen Peak trailhead','Use a full day for a high-elevation hike if everyone is prepared. Keep a low-elevation outing in reserve.','Check the road and trail, snow, storms and altitude before attempting it.',2],
+ ['sulphur-works','Sulphur Works and the southwest visitor area',1,'Kohm Yah-mah-nee Visitor Center','Focus on the roadside hydrothermal features at Sulphur Works and the southwest visitor area when a longer thermal trail is unavailable.','Verify the road, visitor center and Sulphur Works access. Stay on designated paths.'],
 ]);
 park('maca',[
  ['cave-tour','A guided Mammoth Cave tour',1,'Mammoth Cave Visitor Center','Build the visit around one cave tour selected for distance, steps and what you want to see.','Confirm tour availability, accessibility, entry requirements and arrival time.'],
@@ -172,6 +183,7 @@ park('olym',[
  ['hoh-rain-forest','Hoh Rain Forest loops',1,'Hoh Rain Forest Visitor Center','Spend the day among mossy trees and the river floodplain. Start with Hall of Mosses and choose another short forest walk if time allows.','Check the Hoh approach road and which trails or facilities are open.'],
  ['ridge','Hurricane Ridge mountain views',1,'Hurricane Ridge visitor area','Use an open weather window for Olympic Mountain views and a ridge walk that fits your group.','Check seasonal access, capacity, weather and open facilities.',1],
  ['forest-and-coast','Rain forest and Rialto Beach',2,'Hoh Rain Forest Visitor Center and Rialto Beach’s separate approach','Spend one day in the rain forest and the second walking the coast at Rialto Beach.','Confirm both road approaches and check tides before planning shoreline travel.',2],
+ ['lake-crescent','Lake Crescent and a forest walk',1,'Lake Crescent lodge area or the Storm King trailhead area','Spend a day on the wooded shore of Lake Crescent. Choose a short shoreline outing or a walk to Marymere Falls if the trail fits your group.','Check the US 101 approach, parking and the trail status. Confirm seasonal services.','planyourvisit/visiting-lake-crescent.htm'],
 ]);
 park('pefo',[
  ['painted-desert','Painted Desert overlooks',1,'Painted Desert Visitor Center','Make the scenic drive and the layered desert overlooks the heart of the day.','Check road access, posted gate hours and heat.'],
@@ -180,6 +192,7 @@ park('pefo',[
 park('pinn',[
  ['talus-caves','Talus caves and rock formations',1,'The trailhead for the specific open cave','Choose Bear Gulch or Balconies based on access and your group. Fit a short surrounding trail into the same day if conditions allow.','Verify which cave sections are open, what lighting is needed, and the correct entrance side.'],
  ['condor-country','Rocky spires and condor country',1,'The trailhead for your chosen rock-spire route','Choose a trail or viewpoint for the rock formations and leave time to scan the sky.','Check steep or exposed sections, heat and water. Condor sightings vary.',1],
+ ['west-side-spires','West-side spires and condor watching',1,'West Pinnacles Visitor Contact Station','Use the western approach for rocky scenery and time to look for condors without making a cave opening the centerpiece. Choose a walk based on heat and available parking.','Confirm West Pinnacles hours and road limits. The east and west entrances have no connecting road.','learn/nature/condor.htm'],
 ]);
 park('redw',[
  ['lady-bird','Lady Bird Johnson Grove',1,'Lady Bird Johnson Grove trailhead','Spend an unhurried part of the day in the upland redwood forest.','Confirm the approach road and parking suitability for your vehicle.'],
@@ -189,6 +202,7 @@ park('redw',[
 park('romo',[
  ['bear-lake','Bear Lake corridor walks',1,'Bear Lake trailhead or the park’s designated shuttle stop','Choose a lake walk or an extended hike with time for the mountain scenery.','Check whether the corridor needs timed entry, parking or a shuttle and whether trails are clear.',1],
  ['trail-ridge','Trail Ridge Road alpine day',1,'Beaver Meadows or Kawuneeche Visitor Center, depending on direction','Spend the day crossing or exploring the open part of Trail Ridge Road and stopping at alpine overlooks.','Verify the seasonal road status, weather and entry rules.'],
+ ['moraine-park','Moraine Park and the lower meadows',1,'Beaver Meadows Visitor Center, then the Bear Lake Road corridor','Spend the day in the valley landscape, stopping for meadow views and adding a low-elevation walk that fits the weather and your group.','Confirm corridor access and timed-entry rules. Watch for wildlife from permitted stops.','planyourvisit/exploring-the-bear-lake-road-corridor.htm'],
 ]);
 park('sagu',[
  ['west-district','Tucson Mountain District',1,'Red Hills Visitor Center','Choose a scenic drive and a short walk through dense saguaros on the west side.','Check road surfaces, heat and suitable vehicles.'],
@@ -209,6 +223,7 @@ park('thro',[
 park('voya',[
  ['rainy-lake','Rainy Lake by boat',1,'Rainy Lake Visitor Center area','Explore the lake and its islands on a boat outing chosen for the weather and water conditions.','Confirm the operator, launch, bookings and return trip.'],
  ['kabetogama-paddle','Kabetogama or Ash River by canoe',2,'Kabetogama Lake or Ash River Visitor Center, whichever serves the launch','Choose one launch area and leave a spare day for a shorter paddle or change of plan if wind limits access.','Confirm equipment, route, life jacket requirements and water conditions.',1],
+ ['blind-ash','Blind Ash Bay from Ash River',1,'Blind Ash Bay Trail near Ash River Visitor Center','Walk through the forest toward lake and bay views. This gives you a land-based day in the park if wind limits boat plans.','Check the Ash River approach, trail conditions and daylight for your turnaround.','planyourvisit/hiking-trails.htm'],
 ]);
 park('whsa',[
  ['scenic-drive','White Sands scenic drive',1,'White Sands Visitor Center','Drive into the gypsum dunefield and choose short stops to see the landscape at different viewpoints.','Check park alerts for road closures and weather.'],
@@ -222,16 +237,19 @@ park('yell',[
  ['geyser-country','Old Faithful and geyser country',2,'Old Faithful Visitor Education Center','Spend time at Old Faithful and the Upper Geyser Basin. Use the other day for Grand Prismatic Spring and nearby boardwalks if accessible.','Check entrance roads, boardwalk closures and current geyser information. Allow time between basins.'],
  ['canyon','Grand Canyon of the Yellowstone',1,'Canyon Visitor Education Center','Choose viewpoints on the open rims to see the canyon and waterfalls from different angles.','Check rim road and trail closures and allow time for parking.',2],
  ['lamar','Lamar Valley wildlife watching',1,'Tower Junction or the northeast approach, depending on road status','Give yourself time at overlooks and pullouts to watch the valley without rushing from one sighting to the next.','Verify the approach and wildlife distances. Keep stops on designated pullouts.',3],
+ ['mammoth-terraces','Mammoth Hot Springs terraces',1,'Mammoth Hot Springs and the Albright Visitor Center area','Give the terraces and historic district a day of their own. Choose the open boardwalk sections and take time to notice how different these features are from the geyser basins.','Check the approach road, terrace boardwalks, ice and wildlife guidance.','planyourvisit/explore-mammoth.htm'],
 ]);
 park('yose',[
  ['valley','Yosemite Valley highlights',2,'Yosemite Valley Welcome Center','Use one day around the valley’s meadows and waterfalls and another for a longer walk or more viewpoints.','Check entry rules, parking, shuttles, trails and seasonal water flow.'],
  ['glacier-and-grove','Glacier Point and Mariposa Grove',2,'Glacier Point on one day and the Mariposa Grove approach on another','Separate the high viewpoint and the giant sequoia grove so each gets enough time.','Check the seasonal road, shuttle and trail access before relying on this combination.',1],
  ['tuolumne','Tuolumne Meadows high country',1,'Tuolumne Meadows area via the open Tioga Road','Spend a day in the granite-and-meadow landscape with a short walk matched to elevation and weather.','Confirm Tioga Road is open and check high-country weather and services.',3],
+ ['valley-in-a-day','One day on the Yosemite Valley floor',1,'Yosemite Valley Welcome Center','Focus on the valley floor. Pick a meadow viewpoint and a short walk near Yosemite Falls, with time to pause for cliff views. This works as a shorter visit when high-country roads are unavailable.','Check valley entry rules, road and parking access, shuttle service and seasonal water flow.','planyourvisit/yv.htm'],
 ]);
 park('zion',[
  ['canyon-shuttle','Zion Canyon shuttle and riverside walks',1,'Zion Canyon Visitor Center','Ride into the main canyon when the shuttle operates. Choose an open trail and spend time among the canyon walls.','Check the current shuttle schedule, last shuttle and trail access.','planyourvisit/zion-canyon-shuttle-system.htm'],
  ['narrows','The Narrows from the bottom up',1,'Temple of Sinawava','Set aside the day for a river walk if conditions and group experience support it. Turn around with enough time for the return.','Check flash-flood risk, river flow, water advisories and equipment needs.',1],
  ['kolob','Kolob Canyons viewpoints',1,'Kolob Canyons Visitor Center','Use the separate northwest entrance for the red-rock canyons and a short viewpoint walk.','Check the Kolob road and trails and allow the separate approach.',2],
+ ['parus-trail','Pa’rus Trail and the lower canyon',1,'Zion Canyon Visitor Center','Follow the paved Pa’rus Trail beside the Virgin River for views of the Watchman. It gives you a lower-canyon outing without taking the shuttle farther into the canyon or entering the river.','Check trail conditions, heat and shade. Confirm the current rules for bikes and pets if relevant.','planyourvisit/zion-canyon-trail-descriptions.htm'],
 ]);
 park('dena',[
  ['park-road','Denali Park Road by bus',1,'Denali Bus Depot or your confirmed bus meeting point','Give the bus excursion most of the day and use current route options to decide how far into the park to go.','Check how far buses can travel, reservations and weather.'],

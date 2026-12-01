@@ -31,6 +31,7 @@
 !/itinerary-workbook.mjs
 !/park-highlights.mjs
 !/signature-outing-data.mjs
+!/outing-collections.mjs
 !/signature-outings.mjs
 !/signature-outings-ui.mjs
 !/tests/signature-outings.test.mjs

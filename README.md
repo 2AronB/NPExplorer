@@ -87,6 +87,10 @@ Open a national park in Explore, then expand **Signature outings**. Each option 
 
 **Save outing** keeps the current visit length and route. **Set visit to …** applies a whole-day allowance as an explicit edit. Recalculate after updating the length of a selected stop. The outing remains saved if you clear the park from the trip or change its duration. Calendar, Prepare, Compare and itinerary reports use the saved focus. JSON backups restore the choice.
 
+In the Places shortlist, **Most visited · 2025** orders the ten busiest national parks by NPS recreation visits. **Hidden gems** features eight editorial picks with fewer than 550,000 visits in the same year. Both groups include extra outing choices and access notes. [NPS annual visitation abstract](https://irma.nps.gov/DataStore/DownloadFile/759491)
+
+After saving your main outing, choose **Save as Plan B** on a different card. **Use Plan B** swaps the choices while keeping your current visit length. Check the starting point before switching districts. When you change the main outing independently, review its fallback before using it. The backup, saved alternatives, CSV and workbook identify Plan B as a contingency.
+
 ## Track preparation
 
 Use **Prepare** to record research and arrangements for selected parks and whole-trip logistics. Each topic has **Not checked**, **Researched**, **Ready to book**, **Booked**, or **Not needed** status, optional notes and a checked date you enter. Open the research link or park details for published release rounds, exceptions and sources. Programs are research prompts for your travel year; no future deadline or availability is inferred.

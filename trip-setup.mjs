@@ -36,5 +36,5 @@ export function createStarterPlan({example='blank',start,startDate,duration=14,s
  const settings={...structuredClone(DEFAULT_SETTINGS),start:point,startDate,duration,stayMode,objective,restDays:0,restAfter:{},arrivalWindows:{},autoMonth:false,endMode:returnHome?'return':'open',end:returnHome?{...point,id:'finish'}:null,endLocation:{...point,id:'finish'}};
  const allowed=new Set(availableIds),selected=template.ids.filter(id=>allowed.has(id));
  if(selected.length!==template.ids.length)throw Error('This example needs updated park data. Choose your own places instead.');
- return {version:1,preferencesRevision:3,selected,days:{},priorities:{},custom:[],rules:{},preparation:{},outings:{},settings};
+ return {version:1,preferencesRevision:3,selected,days:{},priorities:{},custom:[],rules:{},preparation:{},outings:{},outingFallbacks:{},settings};
 }

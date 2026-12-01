@@ -132,6 +132,7 @@
 .signature-outings :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .outing-intro { padding: 0 .9rem .7rem; }
 .outing-intro p { margin: 0; font-size: .95rem; }
+.outing-intro .outing-gem { margin-block-end: .65rem; }
 .outing-options { display: grid; gap: .6rem; padding: 0 .75rem .75rem; }
 .outing-card {
   min-width: 0;

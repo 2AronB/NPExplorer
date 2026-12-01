@@ -4,7 +4,7 @@ import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
 import {accessWarningText} from './access-review.mjs';
 import {PARK_HIGHLIGHTS} from './park-highlights.mjs';
-import {chosenOuting,outingDaysText} from './signature-outings.mjs';
+import {chosenOuting,outingDaysText,savedOutingFallback} from './signature-outings.mjs';
 const DAY=86400000;
 const date=s=>s?new Date(s+'T00:00:00Z'):null;
 const readable=s=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(date(s));
@@ -35,13 +35,14 @@ export function travelDocument({state,sites,result,rows,selected,exportedAt,acce
    e.event==='Park / destination stay'&&e.notes?.includes('Access/closure conflict')?'ACCESS CONFLICT: verify this stay before travel.':'',
    isVisit?e.siteVisitNote:'',
    isVisit?e.outingNote:'',
+   isVisit?e.fallbackNote:'',
    !isVisit?e.notes:'',
    ].filter(Boolean).join(' ');
   return {...e,region:e.region==='CONUS'?'Mainland':e.region,start:start||null,through:through(start,end),place:isVisit?full(s):label(e.place),from:label(e.from),to:label(e.to),
    days:result?finite(e.days):null,parkDays:finite(e.parkDays),miles:finite(e.miles),hours:finite(e.hours),
    breakHours:finite(e.breakHours),otherHours:finite(e.otherHours),notes,url:isVisit?official(s):null};
  }).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
- const parks=selected.filter(s=>s.type==='park').map(s=>({name:full(s),url:official(s),...PARK_HIGHLIGHTS[s.id],missing:!PARK_HIGHLIGHTS[s.id],outing:chosenOuting(state,s)}));
+ const parks=selected.filter(s=>s.type==='park').map(s=>({name:full(s),url:official(s),...PARK_HIGHLIGHTS[s.id],missing:!PARK_HIGHLIGHTS[s.id],outing:chosenOuting(state,s),fallback:savedOutingFallback(state,s)}));
  const actions=preparationTasks.map(t=>({status:'User: '+(PREPARATION_STATUSES[t.status]||'Not checked'),place:t.place,action:preparationText(t)+(t.summary?' · '+t.summary:'')+(t.researchAsOf?' · research as of '+t.researchAsOf:'')+' · Recheck current applicability; no deadline or availability is inferred.',url:t.url,due:null,review:t.contextChanged}));
  for(const e of events){
   if(e.dateWindow)actions.push({status:e.windowConflict?'CONFLICT':'Confirm arrival dates',place:e.place,due:e.dateWindow.earliest===e.dateWindow.latest?e.dateWindow.earliest:null,action:arrivalWindowText(e.dateWindow)+(e.windowConflict?'; calculated first exploration '+e.explorationStart+' misses this window. Revise the route or the constraint; every requested exploration day is retained.':'; verify your arrangements and park access. No booking is assumed.'),url:e.url});
@@ -141,6 +142,7 @@ export async function itineraryBytes(doc,ExcelJS){
  const guide=sheet(book,'Park guide',[30,29,34,44],'Click an experience or saved outing for its NPS source. Outing lengths are planning estimates.',['National park','Experience / official source','Why go','Access / planning note']);
  for(const p of doc.parks){
   if(p.outing)row(guide,[p.name,link('Saved outing: '+p.outing.title,p.outing.url),p.outing.plan,outingDaysText(p.outing.days)+' suggested. Start at '+p.outing.start+'. '+p.outing.check]);
+  if(p.fallback?.outing){const o=p.fallback.outing;row(guide,[p.name,link('Plan B: '+o.title,o.url),o.plan,(p.fallback.needsReview?'Review for the current outing. ':'Optional contingency. ')+'Start at '+o.start+'. '+o.check]);}
   if(p.missing)row(guide,[p.name,link('Official park information',p.url),'Research needed','Highlights unavailable for this park.']);
   else for(const item of p.experiences)row(guide,[p.name,link(item.title,item.url),item.description,item.caveat]);
  }

@@ -7,7 +7,7 @@ import {addDays,dateOf,iso} from './optimizer.mjs';
 import {visitNumbers} from './map-markers.mjs';
 import {REGION_NAMES} from './remote-parks.mjs';
 import {travelDocument,itineraryBytes} from './itinerary-workbook.mjs';
-import {chosenOuting,outingReportText} from './signature-outings.mjs';
+import {chosenOuting,fallbackReportText,outingReportText,savedOutingFallback} from './signature-outings.mjs';
 const rounded=n=>typeof n==='number'&&Number.isFinite(n)?Math.round(n*100)/100:'';
 export const ITINERARY_HEADERS=['Sequence','Stop number','Site ID','Region','Event','Place / activity','From','To','Start date','End date (exclusive)','Days','Full destination days','Estimated road miles','Driving hours','Stop allowance hours','Other travel hours','Season quality /10','Personal priority /5','Notes'];
 const end=(start,days)=>iso(addDays(dateOf(start),days));
@@ -76,7 +76,8 @@ export function exportTables({state,sites,result,accessReview,preparationTasks,r
   row.siteVisitNote=siteVisitText(site)||(reportContext&&site?.type==='site'?'This saved alternative has no archived site audit. Verify current outing scope and access before travel.':'');
   row.outing=chosenOuting(state,site);
   row.outingNote=row.outing?outingReportText(row.outing):'';
-  row.notes=[row.notes,row.siteVisitNote,row.outingNote].filter(Boolean).join(' · ');
+  row.fallbackNote=fallbackReportText(savedOutingFallback(state,site));
+  row.notes=[row.notes,row.siteVisitNote,row.outingNote,row.fallbackNote].filter(Boolean).join(' · ');
  }
  if(accessReview)for(const row of rows)if(row.event==='Park / destination stay'){const review=accessReview.visits.find(v=>v.siteId===row.siteId);if(review?.warnings.length)row.notes=[row.notes,...review.warnings.map(accessWarningText)].filter(Boolean).join(' · ');}
  const itinerary=[ITINERARY_HEADERS,...rows.map((e,i)=>[i+1,e.stop||'',e.siteId||'',e.region||'',e.event,e.place||'',e.from||'',e.to||'',e.start||'',e.end||'',e.days??'',e.parkDays||'',rounded(e.miles),rounded(e.hours),rounded(e.breakHours),rounded(e.otherHours),rounded(e.quality),e.priority||'',[e.notes||'',...preparation.filter(t=>t.siteId===e.siteId&&['Park / destination stay','Unscheduled destination'].includes(e.event)||!t.siteId&&i===0).map(preparationText)].filter(Boolean).join(' · ')])];
