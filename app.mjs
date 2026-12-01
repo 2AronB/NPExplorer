@@ -34,6 +34,7 @@ import {mountPlanImport} from './plan-import.mjs';
 import {CALIBRATION_ROUTES,INITIAL_CALIBRATION} from './calibration.mjs';
 import {monthlyQuality,qualityColor} from './season-quality.mjs';
 import {renderLocationDetail} from './location-detail.mjs';
+import {validateOutingChoices,withOutingChoice} from './signature-outings.mjs';
 import {MARKER_TYPES,markerType,shapeSvg,markerSize,circleCandidates,boundaryCandidates,validBoundary,visibleSite,visitNumbers,visitNumberLabel,scheduledVisit,tripMarkerColor,tripVisitLabel} from './map-markers.mjs';
 const $=id=>document.getElementById(id);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,7 +50,7 @@ const accessAudit=await fetch('./data/seasonal-access-audit.json').then(r=>r.ok?
 const reservationResearch=await fetch('./data/reservation-requirements.json').then(r=>r.ok?r.json():null).catch(()=>null);
 baseSites.splice(0,baseSites.length,...[...currentInventory(baseSites),...REMOTE_PARKS].map(withPriorityDefault));
 const visitorCenters=validateVisitorCenters(await fetch('./data/park-visitor-centers.json').then(r=>{if(!r.ok)throw Error('Unable to load visitor-center data');return r.json();}),baseSites.filter(s=>s.type==='park').map(s=>s.id));
-let state={version:1,preferencesRevision:3,selected:sample,days:{},priorities:{},custom:[],rules:{},preparation:{},calibration:structuredClone(INITIAL_CALIBRATION),settings:structuredClone(defaults)};
+let state={version:1,preferencesRevision:3,selected:sample,days:{},priorities:{},custom:[],rules:{},preparation:{},outings:{},calibration:structuredClone(INITIAL_CALIBRATION),settings:structuredClone(defaults)};
 const planStorage=openPlanStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},showSaveStatus);
 let restoredSavedInputs=false;
 try{const saved=localStorage.getItem('long-way-plan-v1');if(saved){state=validate(JSON.parse(saved));restoredSavedInputs=true;}}catch(error){try{const saved=localStorage.getItem('long-way-plan-v1');if(saved)localStorage.setItem('long-way-plan-recovery-v1',saved);}catch{}console.error('Saved-plan validation:',error);toast('Saved plan could not be loaded. A recovery copy was retained in this browser; starter settings are shown.',true);}
@@ -184,7 +185,7 @@ function validate(raw){
   if((value.miles!==null&&!bounded(value.miles,.1,10000))||(value.hours!==null&&!bounded(value.hours,.01,250)))throw Error('Invalid route calibration values');
   calibration[row.id]={miles:value.miles,hours:value.hours,include:value.include!==false};
  }
- return {version:1,preferencesRevision:3,settings:s,custom,selected:[...new Set(raw.selected.filter(id=>allowed.has(id)))],days,priorities,rules,preparation:validatePreparation(raw.preparation),calibration};
+ return {version:1,preferencesRevision:3,settings:s,custom,selected:[...new Set(raw.selected.filter(id=>allowed.has(id)))],days,priorities,rules,preparation:validatePreparation(raw.preparation),outings:validateOutingChoices(raw.outings),calibration};
 }
 function validMD(s){if(typeof s!=='string'||!/^\d{2}-\d{2}$/.test(s))return false;const d=dateOf(`2040-${s}`);return Number.isFinite(d.getTime())&&iso(d).slice(5)===s;}
 // Full destination days for signature sights; travel and access buffers remain separate.
@@ -198,7 +199,7 @@ function showSaveStatus(status){
 }
 function save(){try{planStorage.setItem(PLAN_KEY,JSON.stringify(state));}catch(error){toast(error.message+' Use Download backup to save your current inputs.',true);}}
 function renderTransport(){renderTransportSettings(state.settings,values=>{try{const next=structuredClone(state);Object.assign(next.settings,values);state=validate(next);changed();renderTransport();toast('Transport assumptions saved. Find my route will compare the updated options.');}catch(e){toast(e.message);}},region=>{state.selected=[...new Set([...state.selected,...sites.filter(s=>s.remote?.region===region).map(s=>s.id)])];changed();renderAll();$('mapRegion').value=region;showRegion(region);toast(`${REGION_NAMES[region]} parks added to the trip.`);},toast,{selectedRemote:state.selected.some(id=>lookup.get(id)?.remote)});}
-function changed(){revision++;accessReview=null;$('cancelCalculation').hidden=true;const canceled=!!worker;if(worker){worker.terminate();worker=null;$('optimize').disabled=false;$('optimize').textContent='Find my route →';}if(result||canceled){$('routeStatus').textContent='INPUTS CHANGED · RECALCULATE';$('suggestionSection').hidden=true;routeLayer.clearLayers();$('routeOutput').innerHTML='<div class="empty-state"><p>Inputs changed. Find my route will calculate an updated itinerary.</p></div>';result=null;renderMarkers();syncLens();}calendar.update({state,sites,result,accessReview,pending:!!worker});save();}
+function changed({persist=true}={}){revision++;accessReview=null;$('cancelCalculation').hidden=true;const canceled=!!worker;if(worker){worker.terminate();worker=null;$('optimize').disabled=false;$('optimize').textContent='Find my route →';}if(result||canceled){$('routeStatus').textContent='INPUTS CHANGED · RECALCULATE';$('suggestionSection').hidden=true;routeLayer.clearLayers();$('routeOutput').innerHTML='<div class="empty-state"><p>Inputs changed. Find my route will calculate an updated itinerary.</p></div>';result=null;renderMarkers();syncLens();}calendar.update({state,sites,result,accessReview,pending:!!worker});if(persist)save();}
 function toast(message,persistent=false){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);if(!persistent)toast.timer=setTimeout(()=>$('toast').hidden=true,6500);}
 function renderAll(){document.querySelectorAll('[data-popup-field]').forEach(el=>{if(document.activeElement!==el){const site=lookup.get(el.dataset.siteId);if(site)el.value=site[el.dataset.popupField];}});document.querySelectorAll('[data-popup-select]').forEach(el=>{el.checked=state.selected.includes(el.dataset.popupSelect);});calendar.update({state,sites,result,accessReview,pending:!!worker});renderMarkers();renderList();renderCustom();renderSummary();renderEndpoints();syncLens();renderTransport();if(activeId)renderDetail(activeId);}
 function setSelected(id,selected){state.selected=state.selected.filter(x=>x!==id);if(selected)state.selected.push(id);changed();renderAll();}
@@ -302,10 +303,31 @@ function openMapSummary(id){
  mapSummaryPopup=L.popup({className:'site-summary-popup',maxWidth:320,minWidth:230,maxHeight:Math.max(220,Math.min(520,map.getSize().y-60)),autoPanPadding:[20,20]}).setLatLng([site.lat,site.lng]).setContent(box).openOn(map);
 }
 function openDetail(id){if(pick)return;if(!lookup.has(id)){document.getElementById('result-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});return;}activeId=id;renderDetail(id);markers.get(id)?.setZIndexOffset(900);$('detail').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function saveSignatureOuting(parkId,outingId,options){
+ let next;
+ try{
+  next=withOutingChoice(state,parkId,outingId,options);
+  planStorage.setItem(PLAN_KEY,JSON.stringify(next));
+ }catch(error){
+  toast(error.message,true);
+  return false;
+ }
+ const durationChanged=options.applyDays&&lookup.get(parkId).days!==next.days[parkId];
+ state=next;
+ if(durationChanged){
+  rebuild();
+  if(state.selected.includes(parkId))changed({persist:false});
+ }
+ renderAll();
+ toast(durationChanged?'Visit length saved.'+(state.selected.includes(parkId)?' Recalculate to update your route.':''):
+  outingId?'Outing saved. Your visit length is unchanged.':'Outing cleared. Your visit length is unchanged.');
+ return true;
+}
 function renderDetail(id){
  const s=lookup.get(id);if(!s){$('detail').hidden=true;return;}$('detail').hidden=false;
  renderLocationDetail({site:s,visitorCenters,baseSite:baseSites.find(p=>p.id===id),selected:state.selected.includes(id),siteStayMode:state.settings.stayMode,hasSiteOverride:Object.hasOwn(state.days,id),onResetSiteDays:()=>{delete state.days[id];changed();rebuild();renderAll();toast('Site visit allowance restored to the route preset.');},arrivalWindow:state.settings.arrivalWindows[id],
   onSaveArrivalWindow:window=>{try{const next=structuredClone(state);if(window)next.settings.arrivalWindows[id]=window;else delete next.settings.arrivalWindows[id];state=validate(next);changed();rebuild();renderAll();toast('Park arrival dates saved. Recalculate to apply them; full exploration days are preserved.');}catch(e){toast(e.message);}},
+  selectedOutingId:state.outings?.[id],onOutingChange:(outingId,options)=>saveSignatureOuting(id,outingId,options),
   onToggle:()=>setSelected(id,!state.selected.includes(id)),
   onSaveVisit:values=>{try{const next=structuredClone(state);next.priorities[id]=values.priority;next.days[id]=values.days;state=validate(next);changed();rebuild();renderAll();toast('Visit priority and exploration days saved. Recalculate to apply them.');}catch(e){toast(e.message);}},
   onResetPriority:()=>{delete state.priorities[id];changed();rebuild();renderAll();toast('Default priority restored. Stay days and season rules were preserved.');},

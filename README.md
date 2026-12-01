@@ -81,6 +81,12 @@ Recalculate after edits. Earlier arrivals can wait at a gateway; regional trips 
 
 Calendar’s **Next waiting period** shortcut jumps to the start of each arrival, closure, transport or personal-appointment wait, including adjacent waits with different causes. It wraps to the first waiting period after the last.
 
+## Choose a signature outing
+
+Open a national park in Explore, then expand **Signature outings**. Each option shows what to see, where to start, an editorial exploration allowance and an official source for access checks. The catalog covers all 64 parks. Budget the approach to the park and regional transfers separately.
+
+**Save outing** keeps the current visit length and route. **Set visit to …** applies a whole-day allowance as an explicit edit. Recalculate after updating the length of a selected stop. The outing remains saved if you clear the park from the trip or change its duration. Calendar, Prepare, Compare and itinerary reports use the saved focus. JSON backups restore the choice.
+
 ## Track preparation
 
 Use **Prepare** to record research and arrangements for selected parks and whole-trip logistics. Each topic has **Not checked**, **Researched**, **Ready to book**, **Booked**, or **Not needed** status, optional notes and a checked date you enter. Open the research link or park details for published release rounds, exceptions and sources. Programs are research prompts for your travel year; no future deadline or availability is inferred.

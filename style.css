@@ -110,3 +110,51 @@
 @media(max-width:760px){.has-saved-trip h1{font-size:23px}.has-saved-trip h1 em{display:none}.has-saved-trip .intro{padding:14px 0}.has-saved-trip .trip-resume{padding:10px 12px}.has-saved-trip .trip-resume>div:first-child{flex:1 1 170px;font-size:11px}.has-saved-trip .resume-actions{width:auto}.has-saved-trip .resume-actions button{font-size:11px;padding:8px 10px}.has-saved-trip .trip-help{flex-basis:100%;font-size:11px}.workspace-navigation button{padding:11px 14px}.comparison-table th,.comparison-table td{min-width:125px}.visit-card{min-width:220px;max-width:220px}.planner-options>summary span{display:block;font-size:11px;font-weight:400}}
 .route-next{margin:20px 0}.route-next #suggestionList{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}.route-next p{margin:0;color:var(--muted)}
 .month-wait small{display:block;color:var(--green);font-weight:600;margin-top:2px}.month-wait .month-wait-conflict{color:#8a491a}.month-table-scroll:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+.signature-outings {
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: var(--white);
+}
+.signature-outings > summary {
+  padding: .8rem .9rem;
+  color: var(--green);
+  cursor: pointer;
+  font-weight: 700;
+}
+.signature-outings > summary span:last-child {
+  margin-inline-start: .55rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.signature-outings :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.outing-intro { padding: 0 .9rem .7rem; }
+.outing-intro p { margin: 0; font-size: .95rem; }
+.outing-options { display: grid; gap: .6rem; padding: 0 .75rem .75rem; }
+.outing-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: .85rem;
+  border-radius: .65rem;
+  background: #faf8f0;
+}
+.outing-current { border-color: #799483; background: #edf3eb; }
+.outing-card-heading, .outing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .75rem;
+}
+.outing-card-heading { justify-content: space-between; }
+.outing-card h4 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.outing-card-heading span, .outing-actions strong {
+  color: var(--green);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.outing-card p { margin: .45rem 0; font-size: .95rem; line-height: 1.48; }
+.outing-card a { white-space: normal; }
+.outing-actions { margin-block-start: .5rem; }
+.outing-actions button, .outing-card > button { font-size: .875rem; }

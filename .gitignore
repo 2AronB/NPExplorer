@@ -30,6 +30,10 @@
 !/trip-export.mjs
 !/itinerary-workbook.mjs
 !/park-highlights.mjs
+!/signature-outing-data.mjs
+!/signature-outings.mjs
+!/signature-outings-ui.mjs
+!/tests/signature-outings.test.mjs
 !/vendor/exceljs.min.js
 !/vendor/EXCELJS-LICENSE.txt
 !/scripts/sample-itineraries.mjs

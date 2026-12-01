@@ -1,5 +1,6 @@
 import {planningRules} from './reservation-ui.mjs';
 import {siteVisitProfile} from './site-visit-review.mjs';
+import {chosenOuting,findOuting} from './signature-outings.mjs';
 export const PREPARATION_STATUSES={unchecked:'Not checked',researched:'Researched',ready:'Ready to book',booked:'Booked',unneeded:'Not needed'};
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 export function validatePreparation(raw={}){
@@ -21,6 +22,8 @@ export function buildPreparationTasks({state,sites,result,research}){
  for(const site of selected.filter(s=>s.type==='park')){
   const park=research?.parks?.[site.id],visitDate=dates.get(site.id)||null;
   add({id:'park:'+site.id+':access',siteId:site.id,place:site.name||site.shortName,title:'Verify access and entry',summary:'Verify current roads, park access, permits and services for your travel year. Published research does not establish future requirements.',url:safe(site.url),visitDate,researchAsOf:park?.reviewedAt||null});
+  const outing=chosenOuting(state,site);
+  if(outing)add({id:'park:'+site.id+':outing:'+outing.id,siteId:site.id,place:site.name||site.shortName,title:'Check outing: '+outing.title,summary:'Start at '+outing.start+'. '+outing.check,url:safe(outing.url),visitDate,researchAsOf:null});
   for(const rule of planningRules(park))add({id:'rule:'+site.id+':'+rule.ruleID,siteId:site.id,place:site.name||site.shortName,title:rule.name,summary:rule.summary+' '+(rule.programYear?'Published program year: '+rule.programYear+'. ':'')+'Recheck the scoped activity, release rounds, exceptions and travel-year applicability with the issuing authority. No deadline or availability is inferred.',url:safe(rule.bookingURL)||safe((rule.sourceIDs||[]).map(id=>research.sources?.[id]?.url).find(safe))||safe(site.url),visitDate,researchAsOf:park.reviewedAt});
  }
  for(const site of selected.filter(s=>s.type==='site')){
@@ -38,5 +41,6 @@ export const preparationText=t=>`${t.title} · User status: ${PREPARATION_STATUS
 export function preparationTaskLabel(id,sites,research){
  const [kind,siteId,...rest]=id.split(':'),site=sites.find(s=>s.id===siteId),name=site?.shortName||site?.name||'Previous destination';
  if(kind==='trip')return 'Whole trip · '+({overnights:'Overnight stops',transport:'Transport and access',vehicle:'Vehicle and border arrangements','cat-care':'Cat care'}[siteId]||'Previous logistics topic');
+ if(kind==='park'&&rest[0]==='outing')return name+' · '+(findOuting(siteId,rest[1])?.title||'Previous signature outing');
  return name+' · '+(kind==='park'?'Verify access and entry':kind==='site'?'Verify the family outing and access':research?.parks?.[siteId]?.rules?.find(r=>r.ruleID===rest.join(':'))?.name||'Previous research topic');
 }

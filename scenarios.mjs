@@ -2,6 +2,7 @@ import {PREPARATION_STATUSES} from './preparation.mjs';
 import {frozenSiteVisitProfile} from './site-visit-review.mjs';
 import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
+import {chosenOuting} from './signature-outings.mjs';
 export const SCENARIO_KEY='long-way-scenarios-v1';
 export const MAX_SCENARIOS=8;
 export const SCENARIO_SCHEMA=1;
@@ -13,7 +14,11 @@ export function createSnapshot({id,name,state,sites,result,accessReview,preparat
  name=String(name??'').trim();if(!name||name.length>80)throw Error('Use a trip name between 1 and 80 characters.');
  // Save the displayed month only. Nested alternatives needlessly multiply storage.
  const chosen=result?{...result}:null;if(chosen){delete chosen.monthResults;delete chosen.searchYear;}
- const selected=new Set(state.selected),savedSites=sites.filter(s=>selected.has(s.id)).map(s=>s.type==='site'?{...s,familyVisit:frozenSiteVisitProfile(s)}:s);
+ const selected=new Set(state.selected),savedSites=sites.filter(s=>selected.has(s.id)).map(s=>{
+  if(s.type==='site')return {...s,familyVisit:frozenSiteVisitProfile(s)};
+  const outing=chosenOuting(state,s);
+  return outing?{...s,signatureOuting:outing}:s;
+ });
  const savedReview=chosen&&accessReview?{...accessReview,sources:Object.fromEntries([...new Set((accessReview.visits||[]).flatMap(v=>v.warnings.flatMap(w=>w.sourceIDs||[])))].filter(id=>accessReview.sources?.[id]).map(id=>[id,accessReview.sources[id]]))}:null;
  return structuredClone({id,name,savedAt:now,state,sites:savedSites,result:chosen,accessReview:savedReview,...(preparationTasks?{preparationTasks}:{}),versions});
 }
@@ -81,6 +86,8 @@ export function inputDifferences(active,saved){
  for(const site of active.sites){
   const other=savedSites.get(site.id);if(!other||!left.has(site.id)||!right.has(site.id))continue;
   const name=names.get(site.id);add(name+' · name',site.shortName||site.name,other.shortName||other.name);add(name+' · exploration days',site.days,other.days);add(name+' · priority /5',site.priority??1,other.priority??1);
+  const outingName=(state,place)=>chosenOuting(state,place)?.title||(state.outings?.[place.id]?'Saved outing unavailable':'No outing saved');
+  add(name+' · signature outing',outingName(active.state,site),outingName(saved.state,other));
   add(name+' · arrival window',arrivalWindowText(a.arrivalWindows?.[site.id]),arrivalWindowText(b.arrivalWindows?.[site.id]));
   add(name+' · rest after visit',a.restAfter?.[site.id]||0,b.restAfter?.[site.id]||0);
   add(name+' · first full day',site.fixedDate||'Flexible',other.fixedDate||'Flexible');

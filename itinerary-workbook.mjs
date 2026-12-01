@@ -4,6 +4,7 @@ import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
 import {accessWarningText} from './access-review.mjs';
 import {PARK_HIGHLIGHTS} from './park-highlights.mjs';
+import {chosenOuting,outingDaysText} from './signature-outings.mjs';
 const DAY=86400000;
 const date=s=>s?new Date(s+'T00:00:00Z'):null;
 const readable=s=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(date(s));
@@ -33,13 +34,14 @@ export function travelDocument({state,sites,result,rows,selected,exportedAt,acce
    e.event==='Park / destination stay'&&s?.type==='custom'?'Personal visit allocation.':'',
    e.event==='Park / destination stay'&&e.notes?.includes('Access/closure conflict')?'ACCESS CONFLICT: verify this stay before travel.':'',
    isVisit?e.siteVisitNote:'',
+   isVisit?e.outingNote:'',
    !isVisit?e.notes:'',
    ].filter(Boolean).join(' ');
   return {...e,region:e.region==='CONUS'?'Mainland':e.region,start:start||null,through:through(start,end),place:isVisit?full(s):label(e.place),from:label(e.from),to:label(e.to),
    days:result?finite(e.days):null,parkDays:finite(e.parkDays),miles:finite(e.miles),hours:finite(e.hours),
    breakHours:finite(e.breakHours),otherHours:finite(e.otherHours),notes,url:isVisit?official(s):null};
  }).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
- const parks=selected.filter(s=>s.type==='park').map(s=>({name:full(s),url:official(s),...PARK_HIGHLIGHTS[s.id],missing:!PARK_HIGHLIGHTS[s.id]}));
+ const parks=selected.filter(s=>s.type==='park').map(s=>({name:full(s),url:official(s),...PARK_HIGHLIGHTS[s.id],missing:!PARK_HIGHLIGHTS[s.id],outing:chosenOuting(state,s)}));
  const actions=preparationTasks.map(t=>({status:'User: '+(PREPARATION_STATUSES[t.status]||'Not checked'),place:t.place,action:preparationText(t)+(t.summary?' · '+t.summary:'')+(t.researchAsOf?' · research as of '+t.researchAsOf:'')+' · Recheck current applicability; no deadline or availability is inferred.',url:t.url,due:null,review:t.contextChanged}));
  for(const e of events){
   if(e.dateWindow)actions.push({status:e.windowConflict?'CONFLICT':'Confirm arrival dates',place:e.place,due:e.dateWindow.earliest===e.dateWindow.latest?e.dateWindow.earliest:null,action:arrivalWindowText(e.dateWindow)+(e.windowConflict?'; calculated first exploration '+e.explorationStart+' misses this window. Revise the route or the constraint; every requested exploration day is retained.':'; verify your arrangements and park access. No booking is assumed.'),url:e.url});
@@ -136,8 +138,9 @@ export async function itineraryBytes(doc,ExcelJS){
  const itinerary=sheet(book,'Itinerary',[13,13,37,10,12,11,11,43],r?'Chronological allocations. Dates are approximate and may overlap on mixed days. Add allocated days, not inclusive date spans.':'Selected places only. The order below is not an optimized itinerary.',['Start','Through (inclusive)','Destination / transition','Allocated days','Exploration equivalents','Est. road miles','Driving hours','Practical notes']);
  for(const e of doc.events){const rr=row(itinerary,[dated(e.start),dated(e.through),link(`${e.place}\n${e.event}${e.region?' · '+e.region:''}`,e.url),e.days,e.parkDays,e.miles,e.hours,e.notes],{warning:!!e.lateDays||!!e.windowConflict||/CONFLICT|Infeasible/.test(e.notes),fixed:!!e.fixedDate});rr.getCell(6).numFmt='#,##0';rr.getCell(7).numFmt='0.0';}
  finish(itinerary);
- const guide=sheet(book,'Park guide',[30,29,34,44],'Official NPS sources checked Oct 28, 2026. Click an experience for its source. Choose options to suit your stay; these are not scheduled activities.',['National park','Experience / official source','Why go','Access / planning note']);
+ const guide=sheet(book,'Park guide',[30,29,34,44],'Click an experience or saved outing for its NPS source. Outing lengths are planning estimates.',['National park','Experience / official source','Why go','Access / planning note']);
  for(const p of doc.parks){
+  if(p.outing)row(guide,[p.name,link('Saved outing: '+p.outing.title,p.outing.url),p.outing.plan,outingDaysText(p.outing.days)+' suggested. Start at '+p.outing.start+'. '+p.outing.check]);
   if(p.missing)row(guide,[p.name,link('Official park information',p.url),'Research needed','Highlights unavailable for this park.']);
   else for(const item of p.experiences)row(guide,[p.name,link(item.title,item.url),item.description,item.caveat]);
  }
