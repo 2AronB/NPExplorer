@@ -2,6 +2,8 @@
 *
 !/.gitignore
 !/README.md
+!/LICENSE
+!/DATA-LICENSE.md
 !/data/
 !/vendor/
 !/tests/
