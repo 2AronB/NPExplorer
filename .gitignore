@@ -119,6 +119,7 @@
 
 !/startup.mjs
 !/plan-import.mjs
+!/plan-validate.mjs
 !/tests/plan-import.test.mjs
 
 !/places-filter.mjs
