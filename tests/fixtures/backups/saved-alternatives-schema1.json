@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "spring-loop",
+      "name": "Spring loop",
+      "savedAt": "2039-11-02T18:30:00.000Z",
+      "state": {
+        "version": 1,
+        "preferencesRevision": 2,
+        "selected": ["arch", "cany"],
+        "custom": [],
+        "days": {},
+        "rules": {},
+        "settings": {"startDate": "2040-04-01", "averageMph": 48, "distanceFactor": 1.28}
+      },
+      "sites": [{"id": "arch", "type": "park", "name": "Arches"}, {"id": "cany", "type": "park", "name": "Canyonlands"}],
+      "result": {"startDate": "2040-04-01", "totalDays": 9, "miles": 820, "hours": 14, "quality": 8, "mixedDays": 2, "dedicatedTravelDays": 2, "transferDays": 0, "waitDays": 0},
+      "accessReview": null,
+      "versions": {"application": "old-app", "optimizer": "old-optimizer", "data": "old-data"}
+    }
+  ],
+  "recovery": {
+    "id": "active-recovery",
+    "name": "Previous active trip",
+    "savedAt": "2039-11-03T09:00:00.000Z",
+    "state": {"version": 1, "selected": ["yell"], "custom": [], "settings": {"endMode": "open", "stayMode": "uniform"}},
+    "sites": [{"id": "yell", "type": "park", "name": "Yellowstone"}],
+    "result": null,
+    "accessReview": null,
+    "versions": {"application": "older-app", "optimizer": "older-optimizer", "data": "older-data"}
+  }
+}

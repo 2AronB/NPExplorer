@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "preferencesRevision": 2,
+  "selected": ["romo", "grsa", "custom-grandma"],
+  "custom": [
+    {"id": "custom-grandma", "name": "Grandma's house", "kind": "Family", "lat": 41.2565, "lng": -95.9345, "days": 2, "fixedDate": "2040-06-10"}
+  ],
+  "days": {},
+  "priorities": {"romo": 5},
+  "rules": {
+    "grsa": {"ideal": [5, 6, 9], "bad": [12, 1], "quiet": [10]}
+  },
+  "preparation": {
+    "park:romo:timed-entry": {"status": "booked", "notes": "Confirmation in email", "checkedOn": "2040-03-01", "forDate": "2040-06-01"}
+  },
+  "calibration": {
+    "blca-arch": {"miles": 174, "hours": 3.5},
+    "arch-cany": {"miles": 29, "hours": 0.75, "include": false}
+  },
+  "settings": {
+    "startDate": "2040-06-01",
+    "duration": 60,
+    "objective": "shortest",
+    "pace": "relaxed",
+    "comfort": 3,
+    "stretch": 6,
+    "maxDrive": 9,
+    "averageMph": 48,
+    "distanceFactor": 1.28,
+    "breakPercent": 12,
+    "dayBudget": 9,
+    "explorationHours": 7,
+    "setupHours": 1,
+    "teardownHours": 1,
+    "stayMode": "highlights",
+    "defaultDays": 3,
+    "restDays": 5,
+    "start": {"id": "start", "name": "Colorado Springs", "lat": 38.8339, "lng": -104.8214},
+    "endMode": "custom",
+    "endLocation": {"name": "Omaha", "lat": 41.2565, "lng": -95.9345}
+  }
+}

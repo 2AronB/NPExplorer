@@ -3,9 +3,21 @@ import {frozenSiteVisitProfile} from './site-visit-review.mjs';
 import {arrivalWindowText} from './arrival-windows.mjs';
 import {restSummary} from './rest-days.mjs';
 import {chosenOuting,savedOutingFallback} from './signature-outings.mjs';
+import {PLAN_KEY} from './plan-storage.mjs';
 export const SCENARIO_KEY='long-way-scenarios-v1';
 export const MAX_SCENARIOS=8;
 export const SCENARIO_SCHEMA=1;
+
+export function restoreScenarioInputs(snapshot,{validate,planStorage,scenarioStore,activeSnapshot}){
+ const next=validate(structuredClone(snapshot.state));
+ if(next.selected.length!==snapshot.state.selected.length)throw Error('This saved trip includes destinations no longer recognized. Export its JSON backup and reconcile them before restoring.');
+ // Preserve the active report before replacing its inputs.
+ planStorage.assertCurrent();
+ scenarioStore.preserveRecovery(activeSnapshot());
+ try{planStorage.setItem(PLAN_KEY,JSON.stringify(next));}catch{throw Error('Could not restore inputs: browser storage is unavailable. Your active trip and recovery copy were kept.');}
+ return next;
+}
+
 export function dataFingerprint(value){
  let hash=2166136261;for(const c of JSON.stringify(value)){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}return (hash>>>0).toString(16);
 }
