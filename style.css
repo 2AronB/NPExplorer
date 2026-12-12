@@ -159,3 +159,19 @@
 .outing-card a { white-space: normal; }
 .outing-actions { margin-block-start: .5rem; }
 .outing-actions button, .outing-card > button { font-size: .875rem; }
+
+/* Phone widths: keep the header, export menu, tab row and section headings inside the screen. */
+@media (max-width: 760px) {
+  /* Anchor the export menu to the header's right edge so it cannot open past the left side of the screen. */
+  .export-wrap { position: static; }
+  .top-actions { position: relative; }
+  .export-menu { width: min(320px, 92vw); max-width: none; }
+}
+@media (max-width: 480px) {
+  .topbar { height: auto; min-height: 65px; flex-wrap: wrap; gap: 8px 12px; padding: 10px 4%; }
+  .top-actions { margin-left: auto; }
+  .section-title { flex-wrap: wrap; gap: 8px 15px; }
+  .workspace-navigation { gap: 2px; }
+  .workspace-navigation button { padding: 10px 11px; }
+  dialog { padding: 22px 18px; }
+}
