@@ -24,6 +24,7 @@
 !/optimizer.mjs
 !/personal-priority.mjs
 !/plan-defaults.mjs
+!/plan-validate.mjs
 !/remote-parks.mjs
 !/season-quality.mjs
 !/transport-ui.mjs
@@ -41,6 +42,11 @@
 !/tests/itinerary-workbook.test.mjs
 !/tests/fixtures/
 !/tests/fixtures/morning-schedule.json
+!/tests/backup-compat.test.mjs
+!/tests/fixtures/backups/
+!/tests/fixtures/backups/plan-prototype-rev0.json
+!/tests/fixtures/backups/plan-rev2-before-outings.json
+!/tests/fixtures/backups/saved-alternatives-schema1.json
 !/ITINERARY_INTEGRATION.md
 !/trip-optimizer.mjs
 !/worker.mjs

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "selected": ["romo", "arch", "yell"],
+  "custom": [],
+  "days": {},
+  "rules": {},
+  "settings": {
+    "startDate": "2040-05-01",
+    "duration": 120,
+    "objective": "season",
+    "pace": "balanced",
+    "comfort": 4,
+    "stretch": 7,
+    "maxDrive": 10,
+    "averageMph": 48,
+    "distanceFactor": 1.28,
+    "breakPercent": 15,
+    "dayBudget": 10,
+    "explorationHours": 8,
+    "setupHours": 0.75,
+    "teardownHours": 0.75,
+    "stayMode": "uniform",
+    "defaultDays": 3,
+    "restDays": 10,
+    "start": {"id": "start", "name": "Denver", "lat": 39.7392, "lng": -104.9903},
+    "endMode": "open",
+    "endLocation": {"name": "Finish", "lat": 39.7392, "lng": -104.9903}
+  }
+}
