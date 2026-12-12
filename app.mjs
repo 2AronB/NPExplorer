@@ -75,8 +75,8 @@ const labelData=[['WA',47.4,-120.6],['OR',44,-120.5],['CA',37,-120],['NV',39,-11
 for(const [name,lat,lng]of labelData)L.marker([lat,lng],{icon:L.divIcon({className:'state-label',html:name,iconSize:[22,12]}),interactive:false,keyboard:false}).addTo(map);
 const markerLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map),endpointLayer=L.layerGroup().addTo(map);
 let pendingMapFit=false;
-const calendar=mountCalendar($('calendarView'),{onExplore:()=>switchWorkspace('explore'),onCalculate:()=>{switchWorkspace('explore');$('optimize').click();$('journey').scrollIntoView({behavior:'smooth'});},onPlace:id=>{switchWorkspace('explore');openDetail(id);}});
-function switchWorkspace(view){$('exploreView').hidden=view!=='explore';$('calendarView').hidden=view!=='calendar';$('compareView').hidden=view!=='compare';$('prepareView').hidden=view!=='prepare';$('alongView').hidden=view!=='along';if(view==='along')renderAlong();if(view==='prepare')renderPreparation();if(view==='compare')comparisons?.update();document.querySelectorAll('[data-view]').forEach(b=>{const active=b.dataset.view===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});if(view==='explore')requestAnimationFrame(()=>{map.invalidateSize();if(pendingMapFit){pendingMapFit=false;fit();}});}
+const calendar=mountCalendar($('calendarView'),{onExplore:()=>switchWorkspace('explore'),onCalculate:calculateFromWorkspace,onPlace:id=>{switchWorkspace('explore');openDetail(id);}});
+function switchWorkspace(view){const previousFocus=document.activeElement;$('exploreView').hidden=view!=='explore';$('calendarView').hidden=view!=='calendar';$('compareView').hidden=view!=='compare';$('prepareView').hidden=view!=='prepare';$('alongView').hidden=view!=='along';if(view==='along')renderAlong();if(view==='prepare')renderPreparation();if(view==='compare')comparisons?.update();document.querySelectorAll('[data-view]').forEach(b=>{const active=b.dataset.view===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});if(previousFocus.closest('[hidden]'))document.querySelector('[data-view='+view+']').focus();if(view==='explore')requestAnimationFrame(()=>{map.invalidateSize();if(pendingMapFit){pendingMapFit=false;fit();}});}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.view));
 $('month').value=month;
 let shownTypes=new Set(MARKER_TYPES.map(t=>t.id));
@@ -112,9 +112,9 @@ restEditor=mountRestPlacement($('restPlacement'),{onApply:assignments=>{const ne
 restEditor.update({state,sites,result});
 preparationEditor=mountPreparation($('prepareView'),{onSave:(id,record)=>savePreparation(id,record),onClear:id=>savePreparation(id,null),onPlace:id=>{switchWorkspace('explore');openDetail(id);},toast});
 renderPreparation();
-alongEditor=mountAlongTheWay($('alongView'),{onCalculate:()=>{switchWorkspace('explore');$('optimize').click();$('journey').scrollIntoView({behavior:'smooth'});},onPlace:id=>{switchWorkspace('explore');openDetail(id);},onLimit:hours=>{
+alongEditor=mountAlongTheWay($('alongView'),{onCalculate:calculateFromWorkspace,onPlace:id=>{switchWorkspace('explore');openDetail(id);},onLimit:hours=>{
  const next=structuredClone(state);next.settings.detourHours=hours;const normalized=validate(next);try{planStorage.setItem(PLAN_KEY,JSON.stringify(normalized));}catch{throw Error('Could not save the detour limit. Existing inputs were kept.');}state=normalized;renderAlong();
-},onAdd:(id,days)=>{const next=structuredClone(state);next.selected=[...new Set([...next.selected,id])];next.days[id]=days;state=validate(next);changed();rebuild();renderAll();switchWorkspace('explore');$('optimize').click();$('journey').scrollIntoView({behavior:'smooth'});},toast});
+},onAdd:(id,days)=>{const next=structuredClone(state);next.selected=[...new Set([...next.selected,id])];next.days[id]=days;state=validate(next);changed();rebuild();renderAll();calculateFromWorkspace();},toast});
 renderAlong();
 function renderAlong(){alongEditor?.update({state,sites,result,pending:!!worker});}
 function renderPreparation(){preparationEditor?.update({state,inactiveLabels:Object.fromEntries(Object.keys(state.preparation||{}).map(id=>[id,preparationTaskLabel(id,sites,reservationResearch)])),tasks:buildPreparationTasks({state,sites,result,research:reservationResearch})});}
@@ -153,7 +153,7 @@ function showSaveStatus(status){
 }
 function save(){try{planStorage.setItem(PLAN_KEY,JSON.stringify(state));}catch(error){toast(error.message+' Use Download backup to save your current inputs.',true);}}
 function renderTransport(){renderTransportSettings(state.settings,values=>{try{const next=structuredClone(state);Object.assign(next.settings,values);state=validate(next);changed();renderTransport();toast('Transport assumptions saved. Find my route will compare the updated options.');}catch(e){toast(e.message);}},region=>{state.selected=[...new Set([...state.selected,...sites.filter(s=>s.remote?.region===region).map(s=>s.id)])];changed();renderAll();$('mapRegion').value=region;showRegion(region);toast(`${REGION_NAMES[region]} parks added to the trip.`);},toast,{selectedRemote:state.selected.some(id=>lookup.get(id)?.remote)});}
-function changed({persist=true}={}){revision++;accessReview=null;$('cancelCalculation').hidden=true;const canceled=!!worker;if(worker){worker.terminate();worker=null;$('optimize').disabled=false;$('optimize').textContent='Find my route →';}if(result||canceled){$('routeStatus').textContent='INPUTS CHANGED · RECALCULATE';$('suggestionSection').hidden=true;routeLayer.clearLayers();$('routeOutput').innerHTML='<div class="empty-state"><p>Inputs changed. Find my route will calculate an updated itinerary.</p></div>';result=null;renderMarkers();syncLens();}calendar.update({state,sites,result,accessReview,pending:!!worker});if(persist)save();}
+function changed({persist=true}={}){revision++;accessReview=null;const canceled=!!worker;if(worker){worker.terminate();worker=null;$('optimize').disabled=false;$('optimize').textContent='Find my route →';}hideCancelCalculation(state.selected.length?$('optimize'):$('journeyTitle'));if(result||canceled){$('routeStatus').textContent='INPUTS CHANGED · RECALCULATE';$('suggestionSection').hidden=true;routeLayer.clearLayers();$('routeOutput').innerHTML='<div class="empty-state"><p>Inputs changed. Find my route will calculate an updated itinerary.</p></div>';result=null;renderMarkers();syncLens();}calendar.update({state,sites,result,accessReview,pending:!!worker});if(persist)save();}
 function toast(message,persistent=false){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);if(!persistent)toast.timer=setTimeout(()=>$('toast').hidden=true,6500);}
 function renderAll(){document.querySelectorAll('[data-popup-field]').forEach(el=>{if(document.activeElement!==el){const site=lookup.get(el.dataset.siteId);if(site)el.value=site[el.dataset.popupField];}});document.querySelectorAll('[data-popup-select]').forEach(el=>{el.checked=state.selected.includes(el.dataset.popupSelect);});calendar.update({state,sites,result,accessReview,pending:!!worker});renderMarkers();renderList();renderCustom();renderSummary();renderEndpoints();syncLens();renderTransport();if(activeId)renderDetail(activeId);}
 function setSelected(id,selected){state.selected=state.selected.filter(x=>x!==id);if(selected)state.selected.push(id);changed();renderAll();}
@@ -176,12 +176,19 @@ function renderMarkers(){markerLayer.clearLayers();markers.clear();const selecte
 }
 function renderEndpoints(){endpointLayer.clearLayers();const s=state.settings,points=s.endMode==='return'?[[s.start,'START / FINISH']]:[[s.start,'START'],...(s.end?[[s.end,'FINISH']]:[])];for(const [p,label]of points){L.marker([p.lat,p.lng],{alt:`${label}: ${p.name}`,icon:L.divIcon({className:'start-marker',iconSize:[14,14],iconAnchor:[7,7]})}).bindTooltip(()=>{const e=document.createElement('span');e.textContent=`${label}: ${p.name}`;return e;}).addTo(endpointLayer);}document.querySelector('.intro-note .pill').textContent=`${s.start.name} → ${s.end?.name||'anywhere'}`;}
 function matchingPlaces(){return filterPlaces(sites,{type:$('typeFilter').value,region:$('placeRegion').value,shortlist:$('parkShortlist').value,query:$('search').value,selected:state.selected});}
-function renderList(){const visible=matchingPlaces();
+function renderList(){const list=$('siteList'),focused=document.activeElement,visible=matchingPlaces();
+ const focusKey=list.contains(focused)?['select','detail','days'].find(key=>focused.dataset[key]):null;
+ const rowIndex=focusKey?[...list.children].indexOf(focused.closest('.site-row')):-1;
  $('placeFilterCount').textContent=`${visible.length} matching places · ${visible.filter(s=>state.selected.includes(s.id)).length} selected`;
  $('selectAll').disabled=!visible.length;
- $('siteList').innerHTML=visible.length?visible.map(s=>`<div class="site-row"><input type="checkbox" data-select="${escape(s.id)}" aria-label="Include ${escape(s.shortName)}" ${state.selected.includes(s.id)?'checked':''}><button class="site-name" data-detail="${escape(s.id)}"><strong>${escape(s.shortName)}</strong><small>${escape(s.state||s.kind||'')} · ${s.type==='park'?'National park':escape(s.designation||'Personal stop')}${s.access?' · '+escape(s.access.mode):''}${siteAccessLabel(s)?' · '+escape(siteAccessLabel(s)):''}${s.type==='park'?' · Priority '+s.priority+'/5':''}${state.settings.arrivalWindows[s.id]?' · arrival dates set':''}${coreAccess(s)?' · '+escape(coreAccess(s).label):''}${escape(reservationBadge(reservationResearch?.parks[s.id]))}</small></button><i class="dot ${accessStriped(s)?'access-striped':''}" style="background:${color(s)}" aria-label="${escape(lens==='selection'?tripVisitLabel(scheduledVisit(result,s.id),visitNumbers(result).get(s.id)):s.profile?season(s,dateOf(`2040-${String(month).padStart(2,'0')}-15`)):'personal')}"></i><label class="days-wrap"><input type="number" min="${s.type==='site'?.25:1}" step="${s.type==='site'?.25:1}" max="365" value="${s.days}" data-days="${escape(s.id)}" aria-label="${s.type==='site'?'Exploration':'Full'} days at ${escape(s.shortName)}">d</label></div>`).join(''):'<p class="muted">No matching places.</p>';
+ list.innerHTML=visible.length?visible.map(s=>`<div class="site-row"><input type="checkbox" data-select="${escape(s.id)}" aria-label="Include ${escape(s.shortName)}" ${state.selected.includes(s.id)?'checked':''}><button class="site-name" data-detail="${escape(s.id)}"><strong>${escape(s.shortName)}</strong><small>${escape(s.state||s.kind||'')} · ${s.type==='park'?'National park':escape(s.designation||'Personal stop')}${s.access?' · '+escape(s.access.mode):''}${siteAccessLabel(s)?' · '+escape(siteAccessLabel(s)):''}${s.type==='park'?' · Priority '+s.priority+'/5':''}${state.settings.arrivalWindows[s.id]?' · arrival dates set':''}${coreAccess(s)?' · '+escape(coreAccess(s).label):''}${escape(reservationBadge(reservationResearch?.parks[s.id]))}</small></button><i role="img" class="dot ${accessStriped(s)?'access-striped':''}" style="background:${color(s)}" aria-label="${escape(lens==='selection'?tripVisitLabel(scheduledVisit(result,s.id),visitNumbers(result).get(s.id)):s.profile?season(s,dateOf(`2040-${String(month).padStart(2,'0')}-15`)):'personal')}"></i><label class="days-wrap"><input type="number" min="${s.type==='site'?.25:1}" step="${s.type==='site'?.25:1}" max="365" value="${s.days}" data-days="${escape(s.id)}" aria-label="${s.type==='site'?'Exploration':'Full'} days at ${escape(s.shortName)}">d</label></div>`).join(''):'<p class="muted">No matching places.</p>';
+ if(focusKey){
+  const sameControl=list.querySelector('[data-'+focusKey+'="'+CSS.escape(focused.dataset[focusKey])+'"]');
+  const nextControl=list.children[Math.min(rowIndex,visible.length-1)]?.querySelector('[data-'+focusKey+']');
+  (sameControl||nextControl||$('search')).focus();
+ }
 }
-$('siteList').addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b)openDetail(b.dataset.detail);});
+$('siteList').addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b)openDetail(b.dataset.detail,b);});
 $('siteList').addEventListener('change',e=>{if(e.target.dataset.select)setSelected(e.target.dataset.select,e.target.checked);if(e.target.dataset.days){const n=Number(e.target.value);if(!validVisitDays(lookup.get(e.target.dataset.days),n)){toast(durationHelp(lookup.get(e.target.dataset.days)));renderList();return;}state.days[e.target.dataset.days]=n;changed();rebuild();renderSummary();if(activeId)renderDetail(activeId);}});
 $('search').addEventListener('input',renderList);for(const id of ['typeFilter','placeRegion','parkShortlist'])$(id).addEventListener('change',renderList);
 $('selectAll').onclick=()=>{const matches=matchingPlaces();state.selected=[...new Set([...state.selected,...matches.map(s=>s.id)])];changed();renderAll();toast(`Added ${matches.length} matching places to your selection.`);};
@@ -208,7 +215,11 @@ function syncLens(){
 function setLens(value){lens=value;syncLens();renderMarkers();renderList();}
 document.querySelectorAll('[data-lens]').forEach(b=>b.onclick=()=>setLens(b.dataset.lens));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-function switchTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));for(const id of ['places','trip','custom'])$(id+'Panel').hidden=id!==tab;}
+function switchTab(tab){
+ document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ for(const id of ['places','trip','custom'])$(id+'Panel').hidden=id!==tab;
+}
+$('skipMap').onclick=e=>{e.preventDefault();switchTab('places');$('search').focus();};
 function fit(){if($('exploreView').hidden){pendingMapFit=true;return;}const points=state.selected.map(id=>lookup.get(id)).filter(Boolean).map(s=>[s.lat,s.lng]);if(points.length)map.fitBounds(L.latLngBounds([...points,[state.settings.start.lat,state.settings.start.lng],...(state.settings.end?[[state.settings.end.lat,state.settings.end.lng]]:[])]),{padding:[45,55],maxZoom:6});else map.fitBounds([[24,-125],[50,-66]]);}
 $('fit').onclick=fit;
 function showRegion(region){const bounds={conus:[[24,-125],[50,-66]],alaska:[[55,-170],[71.5,-130]],hawaii:[[18.6,-160.5],[22.5,-154.5]],virgin:[[18.24,-65.05],[18.46,-64.55]],samoa:[[-14.45,-170.9],[-14.1,-170.45]],all:[[-15,-174],[72,-64]]};map.fitBounds(bounds[region],{padding:[25,30],maxZoom:9});}
@@ -222,7 +233,7 @@ $('boundaryUndo').onclick=()=>{boundaryVertices.pop();previewBoundary();};
 $('boundaryAdd').onclick=()=>{if(pick!=='boundary'||!validBoundary(boundaryVertices))return;const candidates=boundaryCandidates(sites,boundaryVertices,$('circleScope').value,shownTypes),added=candidates.filter(s=>!state.selected.includes(s.id)).length;state.selected=[...new Set([...state.selected,...candidates.map(s=>s.id)])];cancelPick();if(added)changed();renderAll();toast(added+' new places added · '+(candidates.length-added)+' already selected. Places outside the boundary kept.');};
 $('pickStart').onclick=()=>beginPick('start');$('pickEnd').onclick=()=>beginPick('finish');$('pickCustom').onclick=()=>beginPick('custom');
 function cancelPick(){pick=null;boundaryVertices=[];if(boundaryLayer){map.removeLayer(boundaryLayer);boundaryLayer=null;}if(boundaryCorners){map.removeLayer(boundaryCorners);boundaryCorners=null;}$('boundaryActions').hidden=true;$('boundary').classList.remove('active');$('boundary').setAttribute('aria-pressed','false');circleCenter=null;circleEdge=null;map.getContainer().style.cursor='';$('circle').classList.remove('active');$('circle').setAttribute('aria-pressed','false');$('circlePreview').hidden=true;for(const m of markers.values())m.getElement()?.classList.remove('circle-new','circle-kept');if(circleLayer){map.removeLayer(circleLayer);circleLayer=null;}$('toast').hidden=true;syncLens();}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelPick();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pick)cancelPick();});
 function previewCircle(edge){
  circleEdge=edge;const radius=map.distance(circleCenter,edge);
  if(circleLayer)circleLayer.setRadius(radius);else circleLayer=L.circle(circleCenter,{radius,color:'#375b43',weight:1.5,fillOpacity:.08,interactive:false}).addTo(map);
@@ -256,7 +267,12 @@ function openMapSummary(id){
   onToggle:selected=>setSelected(id,selected),onMore:()=>{map.closePopup();openDetail(id);}});
  mapSummaryPopup=L.popup({className:'site-summary-popup',maxWidth:320,minWidth:230,maxHeight:Math.max(220,Math.min(520,map.getSize().y-60)),autoPanPadding:[20,20]}).setLatLng([site.lat,site.lng]).setContent(box).openOn(map);
 }
-function openDetail(id){if(pick)return;if(!lookup.has(id)){document.getElementById('result-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});return;}activeId=id;renderDetail(id);markers.get(id)?.setZIndexOffset(900);$('detail').scrollIntoView({behavior:'smooth',block:'nearest'});}
+let detailOpener;
+function openDetail(id,opener=document.activeElement){
+ if(pick)return;
+ if(!lookup.has(id)){document.getElementById('result-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ detailOpener=opener;activeId=id;renderDetail(id);markers.get(id)?.setZIndexOffset(900);$('detailTitle').focus();
+}
 function saveSignatureOuting(parkId,outingId,options){
  let next;
  try{
@@ -279,19 +295,33 @@ function saveSignatureOuting(parkId,outingId,options){
  return true;
 }
 function renderDetail(id){
- const s=lookup.get(id);if(!s){$('detail').hidden=true;return;}$('detail').hidden=false;
+ const s=lookup.get(id),detail=$('detail');if(!s){detail.hidden=true;return;}
+ const focused=detail.contains(document.activeElement)?document.activeElement:null;
+ const formId=focused?.closest('form')?.id;
+ const disclosure=[...detail.querySelectorAll('details')].indexOf(focused?.closest('details'));
+ detail.hidden=false;
  renderLocationDetail({site:s,visitorCenters,baseSite:baseSites.find(p=>p.id===id),selected:state.selected.includes(id),siteStayMode:state.settings.stayMode,hasSiteOverride:Object.hasOwn(state.days,id),onResetSiteDays:()=>{delete state.days[id];changed();rebuild();renderAll();toast('Site visit allowance restored to the route preset.');},arrivalWindow:state.settings.arrivalWindows[id],
   onSaveArrivalWindow:window=>{try{const next=structuredClone(state);if(window)next.settings.arrivalWindows[id]=window;else delete next.settings.arrivalWindows[id];state=validate(next);changed();rebuild();renderAll();toast('Park arrival dates saved. Recalculate to apply them; full exploration days are preserved.');}catch(e){toast(e.message);}},
   selectedOutingId:state.outings?.[id],fallback:savedOutingFallback(state,s),onOutingChange:(outingId,options)=>saveSignatureOuting(id,outingId,options),
   onToggle:()=>setSelected(id,!state.selected.includes(id)),
   onSaveVisit:values=>{try{const next=structuredClone(state);next.priorities[id]=values.priority;next.days[id]=values.days;state=validate(next);changed();rebuild();renderAll();toast('Visit priority and exploration days saved. Recalculate to apply them.');}catch(e){toast(e.message);}},
   onResetPriority:()=>{delete state.priorities[id];changed();rebuild();renderAll();toast('Default priority restored. Stay days and season rules were preserved.');},
-  onClose:()=>{$('detail').hidden=true;activeId=null;},
+  onClose:()=>{
+   $('detail').hidden=true;activeId=null;
+   const replacement=detailOpener?.dataset.detail===id?$('siteList').querySelector('[data-detail="'+CSS.escape(id)+'"]'):null;
+   const opener=detailOpener?.isConnected?detailOpener:replacement;
+   (opener&&!opener.closest('[hidden]')?opener:document.querySelector('[data-view=explore]')).focus();
+  },
   onSave:rule=>{state.rules[id]=rule;changed();rebuild();renderAll();toast('Numeric seasonal scores saved. Recalculate to apply them.');},
   onReset:()=>{delete state.rules[id];changed();rebuild();renderAll();},onError:toast});
  renderSeasonalEvidence(id);
  $('detail').insertAdjacentHTML('beforeend','<section id="accessAssessment">'+accessDetails(accessAudit,seasonalResearch,id,month)+'</section>');
- $('detail').insertAdjacentHTML('beforeend',reservationDetails(reservationResearch,id,state.settings.startDate.slice(0,4))); 
+ $('detail').insertAdjacentHTML('beforeend',reservationDetails(reservationResearch,id,state.settings.startDate.slice(0,4)));
+ if(focused&&!focused.closest('.signature-outings')){
+  const replacement=detail.querySelectorAll('details')[disclosure];
+  if(replacement)replacement.open=true;
+  (document.getElementById(focused.id)||document.getElementById(formId)?.querySelector('[type=submit]')||replacement?.querySelector('summary')||$('detailTitle')).focus({preventScroll:true});
+ }
 }
 
 function fillSettings(){const s=state.settings;$('sharedDays').value=String(s.sharedDays);for(const key of ['dayBudget','explorationHours','setupHours','teardownHours','startDate','duration','objective','seasonDetourPercent','pace','comfort','stretch','maxDrive','averageMph','breakPercent','stayMode','defaultDays','restDays','endMode'])$(key).value=s[key];$('autoMonth').checked=s.autoMonth;for(const key of ['Name','Lat','Lng']){$('start'+key).value=s.start[key.toLowerCase()];$('end'+key).value=s.endLocation[key.toLowerCase()];}$('endFields').hidden=s.endMode!=='custom';$('uniformDaysField').hidden=s.stayMode!=='uniform';$('seasonDetourPercent').disabled=s.objective==='shortest';$('seasonDetourField').hidden=s.objective==='shortest';$('seasonDetourHelp').hidden=s.objective==='shortest';$('driveLimitsSummary').textContent='· '+s.comfort+' / '+s.stretch+' / '+s.maxDrive+' h';endRequired();}
@@ -311,12 +341,22 @@ function renderProgress(p){
  $('routeStatus').textContent=p.total>1?`MONTH ${iteration} OF ${p.total}`:'CALCULATING LOCALLY';
  $('routeOutput').innerHTML=`<div class="loading route-progress"><strong>${p.total>1?`Departure month ${iteration} of ${p.total} · `:''}${monthLabel}</strong><div class="progress-label"><span>This iteration · estimated</span><span>${percent}%</span></div><progress max="100" value="${percent}" aria-label="Estimated progress for this departure month"></progress>${p.total>1?`<div class="progress-label"><span>Overall · ${p.completed} of ${p.total} months complete</span><span>~${overall}%</span></div><progress max="100" value="${overall}" aria-label="Estimated progress across all departure months"></progress>`:''}<p role="status">${escape(p.phase||'Comparing visit orders and seasonal fit')}</p><small>Progress estimates follow search stages; some stages take longer. You can keep exploring the map.</small></div>`;
 }
-$('optimize').onclick=()=>{if(!state.selected.length)return;try{requireRestBudget(state.settings,state.selected);}catch(e){toast(e.message);return;}if(worker)worker.terminate();result=null;accessReview=null;routeLayer.clearLayers();renderMarkers();syncLens();const started=++revision;worker=new Worker('./worker.mjs',{type:'module'});const activeWorker=worker;$('cancelCalculation').hidden=false;$('optimize').disabled=true;$('optimize').textContent='Sketching your route…';renderProgress({completed:0,total:state.settings.autoMonth?12:1,startDate:state.settings.startDate,fraction:0,phase:'Starting local optimizer'});calendar.update({state,sites,result:null,pending:true});$('suggestionSection').hidden=true;
- worker.onmessage=({data})=>{if(started!==revision||worker!==activeWorker)return;if(data.progress){renderProgress(data.progress);return;}worker.terminate();worker=null;$('cancelCalculation').hidden=true;$('optimize').disabled=false;$('optimize').innerHTML='Find my route <span>→</span>';if(data.error){calendar.update({state,sites,result:null});toast(`Route calculation failed: ${data.error}`);$('routeOutput').textContent='Could not calculate this plan.';return;}result=data.result;renderRoute(data.suggestions);};
- worker.onerror=()=>{if(started!==revision||worker!==activeWorker)return;$('cancelCalculation').hidden=true;worker?.terminate();worker=null;$('optimize').disabled=false;$('optimize').textContent='Find my route →';$('routeOutput').textContent='The calculation could not finish. Your selected places are saved.';calendar.update({state,sites,result:null});toast('Local optimizer error. Your plan is still saved.');};
+function calculateFromWorkspace(){
+ switchWorkspace('explore');
+ $('journeyTitle').focus();
+ $('optimize').click();
+}
+function hideCancelCalculation(fallback){
+ const cancel=$('cancelCalculation'),focused=cancel===document.activeElement;
+ cancel.hidden=true;
+ if(focused)fallback.focus();
+}
+$('optimize').onclick=()=>{if(!state.selected.length)return;try{requireRestBudget(state.settings,state.selected);}catch(e){toast(e.message);return;}if(worker)worker.terminate();result=null;accessReview=null;routeLayer.clearLayers();renderMarkers();syncLens();const started=++revision;worker=new Worker('./worker.mjs',{type:'module'});const activeWorker=worker;$('cancelCalculation').hidden=false;if(document.activeElement===$('optimize'))$('cancelCalculation').focus({preventScroll:true});$('optimize').disabled=true;$('optimize').textContent='Sketching your route…';renderProgress({completed:0,total:state.settings.autoMonth?12:1,startDate:state.settings.startDate,fraction:0,phase:'Starting local optimizer'});calendar.update({state,sites,result:null,pending:true});$('suggestionSection').hidden=true;
+ worker.onmessage=({data})=>{if(started!==revision||worker!==activeWorker)return;if(data.progress){renderProgress(data.progress);return;}worker.terminate();worker=null;$('optimize').disabled=false;hideCancelCalculation(data.error?$('optimize'):$('journeyTitle'));$('optimize').innerHTML='Find my route <span>→</span>';if(data.error){calendar.update({state,sites,result:null});toast(`Route calculation failed: ${data.error}`);$('routeOutput').textContent='Could not calculate this plan.';return;}result=data.result;renderRoute(data.suggestions);};
+ worker.onerror=()=>{if(started!==revision||worker!==activeWorker)return;worker?.terminate();worker=null;$('optimize').disabled=false;hideCancelCalculation($('optimize'));$('optimize').textContent='Find my route →';$('routeOutput').textContent='The calculation could not finish. Your selected places are saved.';calendar.update({state,sites,result:null});toast('Local optimizer error. Your plan is still saved.');};
  worker.postMessage({stops:state.selected.map(id=>lookup.get(id)).filter(Boolean),settings:state.settings,candidates:sites.filter(s=>s.type==='site'&&!state.selected.includes(s.id))});
 };
-$('cancelCalculation').onclick=()=>{if(!worker)return;revision++;worker.terminate();worker=null;result=null;accessReview=null;$('cancelCalculation').hidden=true;$('optimize').disabled=!state.selected.length;$('optimize').textContent='Find my route →';$('routeStatus').textContent='CALCULATION CANCELED';$('routeOutput').innerHTML='<div class="empty-state"><p>Calculation canceled. Your trip inputs and saved alternatives are kept. Find my route will start a new search.</p></div>';routeLayer.clearLayers();renderMarkers();calendar.update({state,sites,result:null});toast('Calculation canceled. Your trip inputs are kept.');};
+$('cancelCalculation').onclick=()=>{if(!worker)return;revision++;worker.terminate();worker=null;result=null;accessReview=null;$('optimize').disabled=!state.selected.length;hideCancelCalculation($('optimize'));$('optimize').textContent='Find my route →';$('routeStatus').textContent='CALCULATION CANCELED';$('routeOutput').innerHTML='<div class="empty-state"><p>Calculation canceled. Your trip inputs and saved alternatives are kept. Find my route will start a new search.</p></div>';routeLayer.clearLayers();renderMarkers();calendar.update({state,sites,result:null});toast('Calculation canceled. Your trip inputs are kept.');};
 function routeStop(id){return lookup.get(id)||result?.nodes?.find(s=>s.id===id);}
 function renderRoute(suggestions){if(!result)return;accessReview=reviewTripAccess({result,sites,audit:accessAudit,research:seasonalResearch});const r=result;$('routeStatus').textContent='SUGGESTED ROUTE · ESTIMATES';routeLayer.clearLayers();
  const metric=(value,label)=>`<div class="metric"><strong>${value}</strong><span>${label}</span></div>`;
@@ -355,20 +395,21 @@ function renderMonthComparison(r){
  section.innerHTML=monthComparisonHtml(r);
  $('routeOutput').querySelector('.route-list').before(section);
 }
-$('routeOutput').onclick=e=>{if(e.target.closest('[data-open-compare]')){switchWorkspace('compare');$('scenarioName')?.focus();return;}if(e.target.closest('[data-review-selected]')){switchWorkspace('explore');switchTab('places');$('typeFilter').value='selected';$('search').value='';$('placeRegion').value='all';$('parkShortlist').value='all';renderList();$('placesPanel').scrollIntoView({behavior:'smooth'});return;}if(e.target.closest('[data-edit-trip]')){switchTab('trip');$('settingsForm').scrollIntoView({behavior:'smooth',block:'start'});} const b=e.target.closest('[data-route-detail]');if(b)openDetail(b.dataset.routeDetail);const monthButton=e.target.closest('[data-month-result]');if(monthButton&&result?.monthResults){const all=result.monthResults,searchYear=result.searchYear;result={...all[Number(monthButton.dataset.monthResult)],monthResults:all,searchYear};const suggestions=detours(sites.filter(s=>s.type==='site'&&!state.selected.includes(s.id)),result.order.map(id=>routeStop(id)),state.settings);renderRoute(suggestions);}};
+$('routeOutput').onclick=e=>{if(e.target.closest('[data-open-compare]')){switchWorkspace('compare');$('scenarioName')?.focus();return;}if(e.target.closest('[data-review-selected]')){switchWorkspace('explore');switchTab('places');$('typeFilter').value='selected';$('search').value='';$('placeRegion').value='all';$('parkShortlist').value='all';renderList();$('search').focus();return;}if(e.target.closest('[data-edit-trip]')){switchTab('trip');$('startName').focus();} const b=e.target.closest('[data-route-detail]');if(b)openDetail(b.dataset.routeDetail,b);const monthButton=e.target.closest('[data-month-result]');if(monthButton&&result?.monthResults){const all=result.monthResults,searchYear=result.searchYear;result={...all[Number(monthButton.dataset.monthResult)],monthResults:all,searchYear};const suggestions=detours(sites.filter(s=>s.type==='site'&&!state.selected.includes(s.id)),result.order.map(id=>routeStop(id)),state.settings);renderRoute(suggestions);$('routeOutput').querySelector('.shown-month th')?.focus();}};
 $('suggestionList').onclick=e=>{if(e.target.closest('[data-open-along]'))switchWorkspace('along');};
 function closeExportMenu(focus=false){$('exportMenu').hidden=true;$('export').setAttribute('aria-expanded','false');if(focus)$('export').focus();}
 $('export').onclick=()=>{const open=$('exportMenu').hidden;$('exportMenu').hidden=!open;$('export').setAttribute('aria-expanded',String(open));$('exportNote').textContent=result?'Exports the route currently shown, including individual OCONUS parks and transport days. CSV/XLSX are reports; use JSON to restore a plan.':'No route calculated: CSV/XLSX will list selected places without itinerary dates or travel estimates. Find my route first for a complete itinerary.';if(open)$('exportMenu').querySelector('button').focus();};
 document.addEventListener('click',e=>{if(!e.target.closest('#exportWrap'))closeExportMenu();});
-$('exportWrap').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeExportMenu(true);}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!$('exportMenu').hidden){e.preventDefault();const items=[...$('exportMenu').querySelectorAll('button')],i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}});
+$('exportWrap').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('exportMenu').hidden){e.preventDefault();closeExportMenu(true);}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!$('exportMenu').hidden){e.preventDefault();const items=[...$('exportMenu').querySelectorAll('button')],i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}});
+$('exportWrap').addEventListener('focusout',e=>{if(e.relatedTarget&&!$('exportWrap').contains(e.relatedTarget))closeExportMenu();});
 function downloadTrip(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 let workbookLibrary;
 function loadWorkbookLibrary(){
  if(globalThis.ExcelJS)return Promise.resolve();
  return workbookLibrary??=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('./vendor/exceljs.min.js',import.meta.url).href;script.onload=()=>resolve();script.onerror=()=>{workbookLibrary=null;script.remove();reject(Error('The Excel library could not load. CSV and JSON remain available.'));};document.head.append(script);});
 }
-$('exportMenu').onclick=async e=>{const b=e.target.closest('[data-export-format]');if(!b||b.disabled)return;const kind=b.dataset.exportFormat;
- b.disabled=true;
+$('exportMenu').onclick=async e=>{const b=e.target.closest('[data-export-format]');if(!b||b.getAttribute('aria-disabled')==='true')return;const kind=b.dataset.exportFormat;
+ b.setAttribute('aria-disabled','true');
  try{
   if(kind==='json'){downloadTrip(new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString(),estimatesNote:'Draft monthly assumptions and travel estimates. JSON restores plan inputs; recalculate the itinerary.'},null,2)],{type:'application/json'}),'the-long-way-plan.json');toast('Restorable JSON plan backup exported.');}
   else{const tables=exportTables({state,sites,result,accessReview,research:reservationResearch}),filename='the-long-way-'+(result?'itinerary-'+result.startDate:'selected-places');
@@ -376,8 +417,8 @@ $('exportMenu').onclick=async e=>{const b=e.target.closest('[data-export-format]
    else{await loadWorkbookLibrary();downloadTrip(new Blob([await xlsxBytes(tables,globalThis.ExcelJS)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),filename+'.xlsx');}
    toast((kind==='csv'?'CSV':'Excel')+(result?' itinerary exported.':' selected-place report exported; calculate a route to include dates and travel.'));
   }
-  closeExportMenu(true);
- }catch(error){toast('Export failed: '+error.message);}finally{b.disabled=false;}
+  closeExportMenu($('exportWrap').contains(document.activeElement));
+ }catch(error){toast('Export failed: '+error.message);}finally{b.removeAttribute('aria-disabled');}
 };
 mountPlanImport({button:$('import'),input:$('importFile'),validate,storage:planStorage,onImported:next=>{
  state=next;document.body.classList.add('has-saved-trip');activeId=null;$('detail').hidden=true;
