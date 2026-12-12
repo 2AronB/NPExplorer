@@ -8,7 +8,7 @@ You may share and adapt it for any purpose, including commercially, as long as
 you give credit, link to the licence and say if you made changes. A suitable
 credit is:
 
-> Data from NPExplorer by Aaron Bauer (https://github.com/2AronB/NPExplorer), CC BY 4.0
+> Data from NPExplorer by Clean and Clear Apps (https://github.com/2AronB/NPExplorer), CC BY 4.0
 
 ## What this does not cover
 
