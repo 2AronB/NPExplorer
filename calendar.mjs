@@ -140,12 +140,12 @@ export function mountCalendar(root,{onExplore,onCalculate,onPlace,idPrefix='cale
   if(b.dataset.calendarAction==='calculate')return onCalculate();
   if(b.dataset.calendarPlace)return onPlace(b.dataset.calendarPlace);
   if(!model)return;
-  if(b.dataset.calendarAction==='next-wait'){const next=nextWaitingPeriodDate(model,selectedDate);if(next)selectDate(next,{focus:true,scroll:true});return;}
+  if(b.dataset.calendarAction==='next-wait'){const next=nextWaitingPeriodDate(model,selectedDate);if(next)selectDate(next,{focus:true});return;}
   if(b.dataset.calendarAction==='next-date-conflict'){selectDate(nextDateConflictDate(model,selectedDate),{focus:true});return;}
   if(b.dataset.calendarAction==='next-warning'){selectDate(nextAccessWarningDate(model,selectedDate),{focus:true});return;}
   if(b.dataset.calendarDay){selectDate(b.dataset.calendarDay,{scroll:root.ownerDocument.defaultView.matchMedia('(max-width:900px)').matches});return;}
-  if(b.dataset.calendarMonth){monthKey=b.dataset.calendarMonth;selectedDate=null;render();return;}
-  if(b.dataset.calendarStep){const index=model.months.findIndex(m=>m.key===monthKey);monthKey=model.months[index+Number(b.dataset.calendarStep)]?.key||monthKey;selectedDate=null;render();root.querySelector(`[data-calendar-step="${b.dataset.calendarStep}"]`)?.focus();}
+  if(b.dataset.calendarMonth){monthKey=b.dataset.calendarMonth;selectedDate=null;render();root.querySelector('[data-calendar-day][tabindex="0"]')?.focus();return;}
+  if(b.dataset.calendarStep){const index=model.months.findIndex(m=>m.key===monthKey);monthKey=model.months[index+Number(b.dataset.calendarStep)]?.key||monthKey;selectedDate=null;render();const next=root.querySelector(`[data-calendar-step="${b.dataset.calendarStep}"]:not(:disabled)`);(next||root.querySelector('#'+idPrefix+'Month'))?.focus();}
  });
  root.addEventListener('keydown',e=>{
   const day=e.target.closest('[data-calendar-day]');if(!day)return;
